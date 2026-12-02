@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>리오토(Li Auto) 시뮬레이터 · 작업 결과보고서</title>
+<style>
+  body{margin:0;background:#f3f6fa;color:#1b2433;font:15px/1.7 "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+  main{max-width:960px;margin:0 auto;padding:40px 24px 64px}
+  h1{font-size:26px;margin:0 0 4px} h2{font-size:18px;margin:36px 0 10px;padding-bottom:6px;border-bottom:2px solid #d9e0ea}
+  h3{font-size:15px;margin:22px 0 6px}
+  .meta{color:#64748b;font-size:13px}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9e0ea;border-radius:8px;overflow:hidden;font-size:14px}
+  th,td{padding:9px 12px;border-bottom:1px solid #e5eaf1;text-align:left;vertical-align:top} th{background:#f6f8fb}
+  table.kv th{width:22%}
+  figure{margin:14px 0;background:#fff;border:1px solid #d9e0ea;border-radius:8px;padding:10px}
+  figure img{width:100%;display:block;border-radius:4px} figcaption{color:#475569;font-size:12.5px;margin-top:6px;line-height:1.55}
+  figcaption b{color:#1b2433}
+  code{background:#eaeff6;padding:1px 5px;border-radius:4px;font-size:13px}
+  .warn{background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:6px 14px}
+  .ok{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:6px 14px}
+  ul{padding-left:20px;margin:8px 0}
+  h2,h3{break-after:avoid} tr,.warn,.ok{break-inside:avoid}
+  @page{size:A4;margin:14mm}
+  @media print{
+    body{background:#fff;font-size:13.5px} main{padding:0;max-width:none}
+    figure{break-inside:avoid;padding:6px} figure img{width:auto;max-width:100%;max-height:92mm;margin:0 auto}
+    figure.tall img{max-height:205mm}
+    h2{margin-top:24px} .pb{break-before:page}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>리오토(Li Auto) 시뮬레이터 · 작업 결과보고서</h1>
+  <div class="meta">작성일 2026-11-26 · 대상 파일 <code>index.html</code> (Three.js 기반 단일 페이지 시뮬레이터) · 작업 폴더 <code>chargingbot_test</code></div>
+
+  <h2>1. 개요</h2>
+  <p>AI 관제 기반 충전 로봇 시뮬레이터(레일 1식이 주차면 8면을 커버, 반자동 도킹·충전)에 대해 다음 5가지를 수행했습니다.</p>
+  <ul>
+    <li><b>차량 모델 교체</b> — 박스형 임시 차량을 <b>현대 아이오닉5 glTF 모델</b>로 교체</li>
+    <li><b>화면 톤 변경</b> — 어두운 테마를 <b>흰색 베이스의 밝은 테마</b>로 변경(UI와 3D 씬 모두)</li>
+    <li><b>브랜딩 변경</b> — 타이틀을 <b>"리오토(Li Auto) 시뮬레이터"</b>로 바꾸고 기존 "위차징/WeCharging" 문구를 모두 교체(부제는 유지)</li>
+    <li><b>차량 EV 통일</b> — 입차 차량을 전부 EV로 고정</li>
+    <li><b>라이선스 크레딧</b> — 모델의 CC-BY-4.0 크레딧을 패널에 표기</li>
+  </ul>
+  <p>변경 후 시나리오(입차 → 배차 → 비전 스캔 → 보행자 인터록 → 도킹 → 충전)를 <b>실제로 구동하며 스크린샷으로 검증</b>했습니다.</p>
+
+  <h2>2. 상세 변경 내역</h2>
+  <h3>2.1 차량 모델 적용</h3>
+  <table class="kv">
+    <tr><th>모델</th><td>"Hyundai Ioniq 5 - Lowpoly" (<code>assets/car/ioniq5/scene.gltf</code>, 차체·바퀴 4개 + 텍스처). 제작자 andikapratamaw, CC-BY-4.0.</td></tr>
+    <tr><th>로딩</th><td><code>GLTFLoader</code>로 페이지 시작 시 1회 로드하고 차량마다 <code>clone(true)</code>로 복제. 지오메트리·텍스처는 모든 차량이 공유하므로 차량 8대가 동시에 있어도 메모리 부담이 작음.</td></tr>
+    <tr><th>크기·정렬</th><td>원본 크기는 전장 약 4.65m였고, 기존 박스 차량과 같은 전장 4.6m로 정규화. 모델 중심을 원점에 맞추고 바닥에 접지. 앞쪽은 기존과 같은 +z 방향(바퀴·램프 위치로 확인).</td></tr>
+    <tr><th>도장색</th><td>차체 도장 재질(<code>M_Gravity_Gold_Matte</code>)만 차량별로 복제해 팔레트 색상(흰·파랑·남색·빨강·초록·회색)을 적용. 유리·타이어·램프 재질은 공유.</td></tr>
+    <tr><th>메모리 정리</th><td>차량 출차 시 공유 지오메트리는 해제하지 않고 개별 도장 재질만 해제(공유 자원이 해제돼 다른 차량이 깨지는 문제 방지).</td></tr>
+    <tr><th>예외 처리</th><td>모델 로드 실패 시 콘솔에 경고를 남기고 기존 박스 차량으로 자동 대체.</td></tr>
+    <tr><th>미변경</th><td>충전 포트 위치·링, 차량 라벨, 로봇 도킹 로직은 그대로.</td></tr>
+  </table>
+
+  <h3>2.2 밝은 톤(흰색 베이스) 변경</h3>
+  <table>
+    <tr><th>영역</th><th>변경</th></tr>
+    <tr><td>UI 색상</td><td>배경 <code>#f3f6fa</code>, 패널 흰색, 보조 패널 <code>#f6f8fb</code>, 테두리 <code>#d9e0ea</code>, 본문 <code>#1b2433</code>, 보조 글자 <code>#64748b</code>.</td></tr>
+    <tr><td>UI 컴포넌트</td><td>버튼·셀렉트는 흰 배경, 기본 버튼은 흰 글자, 비상정지 버튼은 연한 빨강 배경. KPI·로봇 카드·PDU 바 밝게. 로그 글자색은 진한 파랑·빨강·초록. 시계·하단 버튼·토스트는 반투명 흰색.</td></tr>
+    <tr><td>3D 배경</td><td>배경·안개 <code>#f4f7fb</code>, 바닥 <code>#cfd6df</code>, 천장 <code>#eef1f5</code>, 기둥 <code>#b4bcc8</code>, 레일 구역 표시는 연한 하늘색, 주차면 라벨은 짙은 회색.</td></tr>
+    <tr><td>조명</td><td>반구광 강도 1.0 → 1.6(하늘 흰색·지면 밝은 회색), 톤매핑 노출 1.3.</td></tr>
+    <tr><td>차량 밝기 보정</td><td>환경맵(<code>RoomEnvironment</code>, 강도 1.0) 추가. 차체 재질 금속성 0.87 → 0.35, 거칠기 0.3, 베이스 색 25% 밝힘. (반사할 환경광이 없어 금속 재질이 검게 보이던 것이 원인)</td></tr>
+  </table>
+
+  <h3>2.3 브랜딩·EV 통일·크레딧</h3>
+  <table>
+    <tr><th>항목</th><th>변경</th></tr>
+    <tr><td>타이틀</td><td>탭 제목과 좌상단: "리오토 (Li Auto) 시뮬레이터". 부제 "AI관제 기반 충전 리프트 하강 시스템 · MVP 시뮬레이터 (10m H-레일 · 3m 윈치)"는 유지.</td></tr>
+    <tr><td>잔존 문구 교체</td><td>바닥 레일 구역 표시 "리오토 레일 커버 구역 · 10m", 로봇 몸체 로고 "Li Auto / AI Rail Charger", KPI 비교 문구 "리오토 레일 1식은 8면 전체를 커버합니다", 패널 하단 출처 문구.</td></tr>
+    <tr><td>EV 통일</td><td>입차 시 EV 확률을 65% → 100%로 고정. "EV 비율" 슬라이더는 화면에서 숨김(코드 연결은 유지). 입차 차량이 모두 앱으로 충전을 요청함.</td></tr>
+    <tr><td>크레딧</td><td>우측 패널 하단에 "3D 모델 크레딧 (CC-BY-4.0)" 섹션: 모델명·제작자·라이선스 링크(새 탭으로 열림).</td></tr>
+  </table>
+
+  <h2 class="pb">3. 실행 화면</h2>
+  <p>아래 화면은 로컬 서버에서 실제 페이지를 구동하며 캡처한 것입니다. 해상도 1600×900, 시뮬레이션 배속 60×(그림 6·7은 300×).</p>
+
+  <figure>
+    <img src="screenshot_overview.png" alt="초기 화면">
+    <figcaption><b>그림 1. 초기 화면.</b> 변경된 타이틀·밝은 톤과 아이오닉5 모델. 우측 패널에는 EV 비율 슬라이더가 사라졌고 로봇 R1은 대기(X −4.65m) 상태.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/s2_request_queue.png" alt="입차와 충전 요청">
+    <figcaption><b>그림 2. 입차 후 앱 충전 요청·배차.</b> 입차한 차량이 모두 EV이며 도장색이 서로 다름(흰·파랑·남색·초록). 요청 큐에 B4(SoC 42%→80%, 출차 11:14)와 A3가 올라와 있고 R1이 B4로 <b>레일 이동</b> 중(비전 화면: "목표 B4 접근 중 · 잔여 7.36m").</figcaption>
+  </figure>
+
+  <figure>
+    <img src="shots/s3_vision_scan.png" alt="비전 스캔">
+    <figcaption><b>그림 3. 비전 스캔(로봇 추적 시점).</b> R1이 B4 앞(X 3.25m, Y 0.95m)에서 <b>비전 스캔</b> 상태. 윈치 헤드 아래 보라색 콘이 비전 시야이며, 좌하단 비전 센서 화면은 "충전 포트 탐색 중…". 차량 위 라벨은 요청 SoC(A3 52%, A4 49%, B4 42%)를 표시.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/s4_pedestrian_hold.png" alt="보행자 인터록">
+    <figcaption><b>그림 4. 보행자 감지 → 하강 정지(안전 인터록).</b> 보행자를 투입하자 R1 상태가 <b>"안전 정지(보행자)"</b>로 바뀌고 케이블이 0.90m에서 멈춤. 비전 화면 문구는 "보행자 감지 — 하강 정지". (도킹 근접 시점에서는 차량 라벨이 카메라에 가까워 크게 보임 — 5장 참고)</figcaption>
+  </figure>
+
+  <figure>
+    <img src="shots/s5_docking_charge.png" alt="도킹과 충전">
+    <figcaption><b>그림 5. 도킹 완료 → 충전 시작.</b> 보행자 통과 후 동작이 재개되어 케이블이 1.67m까지 하강, 상태 <b>충전 중</b>, 출력 30.0kW. 비전 화면 문구는 "체결 정밀도 ±0.8mm · 30.0kW 충전". PDU 막대에서 건물 기본부하 52.9kW + EV 충전 30.0kW = 합계 82.9 / 110kW.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/s6_top_view.png" alt="평면도">
+    <figcaption><b>그림 6. 평면도 시점.</b> 레일(가운데 띠)을 기준으로 A열·B열 주차면에 8면 중 7대가 입차. R1은 B4에서 충전 중(43%→80%)이며, 레일 좌측 끝의 붉은 점은 투입된 보행자. 모델 3D 형상이 위에서도 자연스럽게 보임.</figcaption>
+  </figure>
+
+  <figure class="tall pb">
+    <img src="shots/s8_panel_kpi_log.png" alt="KPI와 로그">
+    <figcaption><b>그림 7. 충전 진행 후 전체·우측 패널 (08:21, 300×).</b> A1·A2·A3·B1·B3·B4 등에 차량이 입차해 있고 B4가 충전 중(51%→80%). 우측 패널의 요청 큐·KPI·이벤트 로그·하단 크레딧 섹션 확인. 로그에 보행자 감지(08:07) → 동작 일시정지, 통과 확인(08:08) → 동작 재개, 도킹 완료(08:09, 정밀도 ±0.8mm) → 충전 시작이 순서대로 기록됨.</figcaption>
+  </figure>
+
+  <h2>4. 검증 결과</h2>
+  <h3>4.1 시나리오 검증</h3>
+  <table>
+    <tr><th>단계</th><th>확인 내용</th><th>결과</th></tr>
+    <tr><td>입차·요청</td><td>EV 입차 시 차량이 주차면에 도착하고 앱 충전 요청이 큐에 등록</td><td>정상 (그림 2)</td></tr>
+    <tr><td>배차·이동</td><td>출차 임박 차량 우선 배차, 로봇 레일 이동</td><td>정상 (B4 배차, 잔여거리 표시)</td></tr>
+    <tr><td>비전 스캔</td><td>스캔 콘·비전 센서 화면 표시</td><td>정상 (그림 3)</td></tr>
+    <tr><td>보행자 인터록</td><td>하강 중 보행자 감지 시 정지, 통과 후 재개</td><td>정상 (그림 4, 로그 08:07→08:08)</td></tr>
+    <tr><td>도킹·충전</td><td>정밀 도킹 후 충전 시작, 출력·PDU 반영</td><td>정상 (±0.8mm, 30.0kW, 그림 5)</td></tr>
+    <tr><td>KPI 집계</td><td>충전량·매출·가동률·대기시간 갱신</td><td>정상 (그림 7)</td></tr>
+  </table>
+  <p style="margin-top:10px">참고 수치(이번 1회 구동, 시뮬레이션 08:21 시점): 누적 충전량 6.0kWh, 충전 매출 1,936원 / 마진 393원, 로봇 가동률 95%, 요청/완충/부분 7/0/0, 평균 대기 9분, 미충전 출차 0건. 차량 유입·SoC가 무작위이므로 실행마다 값이 다릅니다.</p>
+
+  <h3>4.2 검증 환경과 한계</h3>
+  <ul>
+    <li>로컬 정적 서버(<code>http://127.0.0.1:8765</code>)에서 headless Chrome(소프트웨어 렌더링)으로 구동하며 DevTools Protocol로 버튼 클릭·시점 전환·스크린샷을 수행.</li>
+    <li>소프트웨어 렌더링이라 프레임 속도가 낮아 <b>실제 GPU 환경의 부드러움·성능은 확인하지 못함</b>.</li>
+    <li>비상정지 버튼, 수동 조작 모드, 로봇 2대 시나리오는 이번에 구동하지 않음. 이번 변경은 차량 모델·색상·문구가 대상이어서 해당 로직은 수정하지 않음.</li>
+    <li>로봇 몸체의 "Li Auto" 로고는 캡처 해상도에서 글자 식별이 어려워 코드 변경 기준으로만 확인(그림 3에서 희미하게 보임).</li>
+  </ul>
+
+  <h2>5. 확인된 이슈 및 권장 사항</h2>
+  <div class="warn">
+    <ul>
+      <li><b>차량 라벨 과대 표시(기존 동작):</b> 도킹 근접·추적 시점에서 카메라 가까이 있는 차량의 라벨 스프라이트가 화면을 크게 가립니다(그림 4·5). 라벨은 깊이 테스트를 끄고 거리와 무관하게 그려지는 방식이라, 모델 교체 이전부터 있던 동작입니다. 거리에 따라 크기를 줄이거나 근접 시점에서 숨기면 개선됩니다.</li>
+      <li><b>충전 포트 링:</b> 링 높이(y=0.79)가 모델 보닛 형상과 맞는지 근접 확인이 필요합니다. 비전 화면에서는 커넥터가 보닛 위 목표점에 체결되는 것으로 보이나, 링이 보닛에 일부 묻힐 수 있어 포트 위치를 모델에 맞춰 미세 조정하는 것을 권장합니다.</li>
+      <li><b>바닥 대비:</b> 바닥·기둥이 매우 밝아 주차선(흰색)과 대비가 약합니다. 바닥을 한 단계 진하게 하거나 주차선 색을 바꾸면 가독성이 좋아집니다.</li>
+      <li><b>출처 문구:</b> 패널 하단 출처의 사업계획서 제목이 "리오토(Li Auto)"로 표기되어 실제 문서명과 다를 수 있습니다. 필요하면 원문으로 되돌립니다.</li>
+      <li><b>실행 방법:</b> <code>file://</code>로 직접 열면 glTF 로드가 브라우저 보안으로 막혀 박스 차량이 표시됩니다. 폴더에서 <code>python -m http.server</code> 등 로컬 서버로 실행해야 합니다. three.js는 CDN에서 불러오므로 인터넷 연결이 필요합니다.</li>
+    </ul>
+  </div>
+
+  <h2>6. 산출물</h2>
+  <table class="kv">
+    <tr><th>index.html</th><td>수정된 시뮬레이터 본체</td></tr>
+    <tr><th>assets/car/ioniq5/</th><td>차량 glTF 모델·텍스처·license.txt (원본 그대로)</td></tr>
+    <tr><th>report/report.pdf · report.html</th><td>본 결과보고서</td></tr>
+    <tr><th>report/screenshot_*.png, report/shots/*.png</th><td>보고서에 사용한 스크린샷 원본</td></tr>
+  </table>
+
+  <h2>7. 라이선스</h2>
+  <p>This work is based on "Hyundai Ioniq 5 - Lowpoly" (https://sketchfab.com/3d-models/hyundai-ioniq-5-lowpoly-675e78311e8440d88714bd212cb7a8fb) by andikapratamaw (https://sketchfab.com/andikapratamaw) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).</p>
+</main>
+</body>
+</html>

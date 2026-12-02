@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>리오토(Li Auto) 시뮬레이터</title>
+<style>
+  :root{
+    --bg:#f3f6fa; --panel:#ffffff; --panel2:#f6f8fb; --line:#d9e0ea; --text:#1b2433; --muted:#64748b;
+    --blue:#3b82f6; --cyan:#22d3ee; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --violet:#8b5cf6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:13px}
+  #app{display:flex;height:100vh;width:100vw;overflow:hidden}
+  #viewport{position:relative;flex:1;min-width:0}
+  #c{display:block;width:100%;height:100%}
+  #topbar{position:absolute;left:16px;top:14px;right:16px;display:flex;align-items:center;gap:14px;pointer-events:none}
+  #topbar .brand{font-weight:800;font-size:17px;letter-spacing:-.2px}
+  #topbar .brand span{color:var(--cyan)}
+  #topbar .sub{color:var(--muted);font-size:12px}
+  #clock{margin-left:auto;background:rgba(255,255,255,.92);border:1px solid var(--line);padding:6px 12px;border-radius:8px;font-variant-numeric:tabular-nums;font-weight:600}
+  #hint{position:absolute;left:16px;top:46px;color:var(--muted);font-size:12px;pointer-events:none}
+  #pip{position:absolute;left:16px;bottom:16px;width:280px;height:210px;border:1px solid #94a3b8;border-radius:6px;pointer-events:none;overflow:hidden}
+  #pip .lbl{position:absolute;left:8px;top:6px;font-size:11px;color:#c7d2fe;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:4px}
+  #pip .cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:1px solid rgba(34,211,238,.8);border-radius:50%}
+  #pip .cross:before,#pip .cross:after{content:"";position:absolute;background:rgba(34,211,238,.8)}
+  #pip .cross:before{left:50%;top:-10px;bottom:-10px;width:1px}
+  #pip .cross:after{top:50%;left:-10px;right:-10px;height:1px}
+  #pipInfo{position:absolute;left:8px;right:8px;bottom:6px;font-size:12px;font-weight:700;color:#a7f3d0;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:4px;font-variant-numeric:tabular-nums}
+  #viewBtns{position:absolute;right:16px;bottom:16px;display:flex;gap:6px}
+  #viewBtns button{background:rgba(255,255,255,.94)}
+  #estopBanner{display:none;position:absolute;left:50%;top:80px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:800;padding:10px 22px;border-radius:8px;font-size:16px;box-shadow:0 0 30px rgba(239,68,68,.6);pointer-events:none}
+  #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(255,255,255,.97);box-shadow:0 4px 16px rgba(15,23,42,.15);border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none}
+  #panel{width:390px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px 14px 30px}
+  .sec{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .sec h3{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+  .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .row label{flex:none;width:92px;color:var(--muted)}
+  .row input[type=range]{flex:1}
+  .row .val{width:58px;text-align:right;font-variant-numeric:tabular-nums}
+  select,button{background:#fff;color:var(--text);border:1px solid #cbd5e1;border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+  button:hover{border-color:#64748b}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.danger{background:#fee2e2;border-color:var(--red);color:#b91c1c}
+  button.danger.on{background:var(--red);color:#fff}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .kpi{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  .kpi .k{color:var(--muted);font-size:11px}
+  .kpi .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+  .kpi .v small{font-size:11px;color:var(--muted);font-weight:500}
+  .robot{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer;background:#f8fafc}
+  .robot.sel{border-color:var(--cyan)}
+  .robot .top{display:flex;align-items:center;gap:8px}
+  .robot .nm{font-weight:800}
+  .badge{font-size:11px;padding:2px 7px;border-radius:999px;font-weight:700}
+  .robot .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+  .robot .meta b{display:block;color:var(--text);font-size:12px}
+  .bar{height:10px;background:#e2e8f0;border-radius:5px;overflow:hidden;display:flex;border:1px solid var(--line)}
+  .bar div{height:100%}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:6px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  #queue{max-height:180px;overflow-y:auto}
+  .job{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12px}
+  .job:last-child{border-bottom:none}
+  .job .slot{font-weight:800;width:26px}
+  .job .st{margin-left:auto;color:var(--muted)}
+  .job button{padding:2px 8px;font-size:11px}
+  #log{max-height:170px;overflow-y:auto;font-size:11.5px;line-height:1.55;color:#334155}
+  #log .t{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:5px}
+  #log .ai{color:#2563eb} #log .warn{color:#dc2626} #log .ok{color:#16a34a}
+  .note{color:var(--muted);font-size:11px;line-height:1.5}
+  #manualBox{display:none}
+  .empty{color:var(--muted);font-size:12px;padding:4px 0}
+  @media (max-width:900px){#app{flex-direction:column}#viewport{height:58vh;flex:none}#panel{width:100%;border-left:none}}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="viewport">
+    <canvas id="c"></canvas>
+    <div id="topbar">
+      <div><div class="brand"><span>리오토</span> (Li Auto) 시뮬레이터</div><div class="sub">AI관제 기반 충전 리프트 하강 시스템 · MVP 시뮬레이터 (10m H-레일 · 3m 윈치)</div></div>
+      <div id="clock">1일차 08:00</div>
+    </div>
+    <div id="hint" style="top:58px">빈 주차면을 클릭하면 EV가 입차해 앱으로 충전을 요청합니다 · 드래그로 회전, 휠로 확대</div>
+    <div id="pip"><div class="lbl" id="pipLbl">비전 센서 · R1 (하향)</div><div class="cross"></div><div id="pipInfo">대기</div></div>
+    <div id="viewBtns">
+      <button data-view="overview">전체 보기</button>
+      <button data-view="follow">로봇 추적</button>
+      <button data-view="dock">도킹 근접</button>
+      <button data-view="top">평면도</button>
+    </div>
+    <div id="estopBanner">⛔ 비상정지 작동 중 · 모든 구동부 정지</div>
+    <div id="toast"></div>
+  </div>
+
+  <aside id="panel">
+    <div class="sec">
+      <h3>시뮬레이션 제어</h3>
+      <div class="row">
+        <button id="btnPlay" class="primary" style="width:96px;white-space:nowrap">⏸ 일시정지</button>
+        <label style="width:auto">배속</label>
+        <select id="speed">
+          <option value="1">1×</option><option value="10">10×</option><option value="30">30×</option>
+          <option value="60" selected>60×</option><option value="120">120×</option><option value="300">300×</option>
+        </select>
+        <button id="btnReset" style="margin-left:auto">초기화</button>
+      </div>
+      <div class="row"><label>운영 모드</label>
+        <select id="mode" style="flex:1">
+          <option value="auto">자동 (AI 관제 배차)</option>
+          <option value="semi">반자동 (운영자 승인 후 출동)</option>
+          <option value="manual">수동 조작 (조그)</option>
+        </select>
+      </div>
+      <div class="row"><label>충전 로봇</label>
+        <select id="robots" style="flex:1">
+          <option value="1">1대 (MVP 프로토타입)</option>
+          <option value="2">2대 (확장 시나리오)</option>
+        </select>
+      </div>
+      <div class="row"><label>차량 유입</label><input id="rate" type="range" min="0" max="12" step="0.5" value="5"><span class="val" id="rateV">5 대/h</span></div>
+      <div class="row" style="display:none"><label>EV 비율</label><input id="evRatio" type="range" min="0" max="100" step="5" value="100"><span class="val" id="evRatioV">100%</span></div>
+      <div class="row"><label>수전 용량</label><input id="cap" type="range" min="60" max="200" step="5" value="110"><span class="val" id="capV">110 kW</span></div>
+      <div class="row"><label>스마트 부하관리</label><input id="smart" type="checkbox" checked><span class="note">PDU 실시간 전력 분배 (출차 임박 차량 우선)</span></div>
+      <div class="btns" style="margin-top:8px">
+        <button id="btnEV">🚗 EV 입차</button>
+        <button id="btnPed">🚶 보행자 투입</button>
+        <button id="btnEstop" class="danger">⛔ 비상정지</button>
+      </div>
+      <div id="manualBox" style="margin-top:10px">
+        <div class="note" id="manualNote">선택한 로봇을 직접 조작합니다. (작업 중인 로봇은 작업 완료 후 전환)</div>
+        <div class="row"><label>X축 (레일)</label><input id="mx" type="range" min="-4.65" max="4.65" step="0.01" value="-4.65"><span class="val" id="mxV"></span></div>
+        <div class="row"><label>Y축 (횡행)</label><input id="mz" type="range" min="-1.25" max="1.25" step="0.01" value="0"><span class="val" id="mzV"></span></div>
+        <div class="row"><label>윈치 하강</label><input id="mL" type="range" min="0" max="3" step="0.01" value="0"><span class="val" id="mLV"></span></div>
+      </div>
+      <div class="note" style="margin-top:6px">※ 충전·유입은 배속 그대로, 기계 동작은 가독성을 위해 최대 3배속으로 표시됩니다.</div>
+    </div>
+
+    <div class="sec">
+      <h3>충전 로봇 상태 <span class="note">(클릭하면 비전 화면 전환)</span></h3>
+      <div id="robotCards"></div>
+    </div>
+
+    <div class="sec">
+      <h3>중앙 PDU · 건물 전력</h3>
+      <div class="bar" id="pduBar"></div>
+      <div class="legend">
+        <span><i style="background:#64748b"></i>건물 기본부하 <b id="baseKW">0</b>kW</span>
+        <span><i style="background:#22c55e"></i>EV 충전 <b id="evKW">0</b>kW</span>
+        <span><i style="background:#1f2937;border:1px solid #475569"></i>여유</span>
+        <span id="pduState"></span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>충전 요청 큐 (앱 호출)</h3>
+      <div id="queue"></div>
+    </div>
+
+    <div class="sec">
+      <h3>운영 KPI</h3>
+      <div class="kpis">
+        <div class="kpi"><div class="k">누적 충전량</div><div class="v" id="kKwh">0</div></div>
+        <div class="kpi"><div class="k">충전 매출 / 마진(65원/kWh)</div><div class="v" id="kRev">0</div></div>
+        <div class="kpi"><div class="k">로봇 가동률 (목표 70%)</div><div class="v" id="kUtil">0%</div></div>
+        <div class="kpi"><div class="k">평균 대기 (요청→체결)</div><div class="v" id="kWait">-</div></div>
+        <div class="kpi"><div class="k">요청 / 완충 / 부분</div><div class="v" id="kReq">0</div></div>
+        <div class="kpi"><div class="k">미충전 출차</div><div class="v" id="kUns">0</div></div>
+        <div class="kpi"><div class="k">레일 1식 커버 주차면</div><div class="v" id="kCover">8면</div></div>
+        <div class="kpi"><div class="k">과부하 누적</div><div class="v" id="kOver">0분</div></div>
+      </div>
+      <div class="note" id="kFixed" style="margin-top:8px"></div>
+    </div>
+
+    <div class="sec">
+      <h3>관제 이벤트 로그</h3>
+      <div id="log"></div>
+    </div>
+    <div class="sec">
+      <h3>3D 모델 크레딧 (CC-BY-4.0)</h3>
+      <div class="note">This work is based on "<a href="https://sketchfab.com/3d-models/hyundai-ioniq-5-lowpoly-675e78311e8440d88714bd212cb7a8fb" target="_blank" rel="noopener">Hyundai Ioniq 5 - Lowpoly</a>" by <a href="https://sketchfab.com/andikapratamaw" target="_blank" rel="noopener">andikapratamaw</a> licensed under <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>.</div>
+    </div>
+    <div class="note">출처: 오토노머스피씨씨 「AI관제 기반 충전 리프트 하강 시스템 `리오토(Li Auto)`」 사업계획서 — MVP(10m 레일·반자동 충전 로봇), 정밀 도킹(비전+스텝모터), 스마트 부하관리(PDU), 레일 일체형 버스바·컬렉터 슈 구조를 시뮬레이션으로 재현.</div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ───────────────────────── 설정값 (사업계획서 기반) ─────────────────────────
+const CFG = {
+  railHalf: 5.0,           // 10m 레일 구간
+  railY: 3.30, ceilY: 3.60,
+  headBottom: 2.60,        // 윈치 헤드 하단 높이
+  connH: 0.14,             // 커넥터 높이
+  winchMax: 3.0,           // 3m 윈치 하강
+  yRange: 1.25,            // Y축 횡행 범위(±)
+  vX: 0.6, vY: 0.35, vAlign: 0.08, vWinch: 0.3,   // m/s
+  robotMaxKW: 30,           // DC 중속 충전 모듈 가정
+  pricePerKWh: 320, marginPerKWh: 65,
+  gap: 1.0,                // 로봇 간 계획 이격 (정렬 보정 여유 포함, 충돌 회피)
+  portY: 0.79,
+};
+const STATE_KO = {
+  IDLE:['대기','#64748b'], HOME:['복귀 중','#0ea5e9'], MOVE:['레일 이동','#22d3ee'], SCAN:['비전 스캔','#8b5cf6'],
+  ALIGN:['정밀 정렬','#a855f7'], LOWER:['케이블 하강','#f59e0b'], DOCK:['도킹','#f97316'], CHARGE:['충전 중','#22c55e'],
+  RETRACT:['케이블 회수','#eab308'], MANUAL:['수동 조작','#e879f9'], HOLD:['안전 정지(보행자)','#ef4444'], ESTOP:['비상정지','#ef4444'],
+};
+
+// ───────────────────────── 유틸 ─────────────────────────
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const approach = (c,t,s) => Math.abs(t-c) <= s ? t : c + Math.sign(t-c)*s;
+const pad = n => String(n).padStart(2,'0');
+const START = 8*3600;
+const fmtClock = s => { const t = START + s; return `${Math.floor(t/86400)+1}일차 ${pad(Math.floor(t%86400/3600))}:${pad(Math.floor(t%3600/60))}`; };
+const fmtHM = s => { const t = START + s; return `${pad(Math.floor(t%86400/3600))}:${pad(Math.floor(t%3600/60))}`; };
+const won = v => Math.round(v).toLocaleString('ko-KR');
+
+function textCanvas(lines, {w=256, h=128, bg=null, color='#ffffff', size=44, weight='800', align='center'}={}){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (bg){ g.fillStyle = bg; g.beginPath(); g.roundRect(2,2,w-4,h-4,18); g.fill(); }
+  g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
+  const arr = Array.isArray(lines) ? lines : [lines];
+  arr.forEach((ln, i) => {
+    const s = i === 0 ? size : size*0.62;
+    g.font = `${i===0?weight:'600'} ${s}px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif`;
+    const y = h/2 + (i - (arr.length-1)/2) * size*0.95;
+    g.fillText(ln, align==='center' ? w/2 : 12, y);
+  });
+  return c;
+}
+
+// ───────────────────────── 렌더러 / 씬 ─────────────────────────
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f7fb);
+scene.fog = new THREE.Fog(0xf4f7fb, 24, 50);
+// 환경맵: 금속성 재질(차체·레일)이 검게 보이지 않도록 반사광 제공
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 1.0;
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
+camera.position.set(9.5, 7.2, 11);
+camera.layers.enable(1);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.4, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 1.2; controls.maxDistance = 40;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xaab4c2, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(6, 14, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-13, right:13, top:13, bottom:-13, near:1, far:40 });
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+// ───────────────────────── 주차장 환경 ─────────────────────────
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 28), new THREE.MeshStandardMaterial({ color: 0xcfd6df, roughness: 0.92 }));
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(36, 28), new THREE.MeshStandardMaterial({ color: 0xeef1f5, roughness: 1 }));
+ceiling.rotation.x = Math.PI/2; ceiling.position.y = CFG.ceilY; scene.add(ceiling); // 위에서 보면 컬링되어 보이지 않음
+
+const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+function floorLine(x, z, w, d, mat=lineMat){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+  m.rotation.x = -Math.PI/2; m.position.set(x, 0.005, z); scene.add(m); return m;
+}
+// 주차면 구획선 (A열 z<0, B열 z>0 / 노즈-투-노즈 배치)
+for (const s of [-1, 1]){
+  for (let i = 0; i <= 4; i++) floorLine(-5 + i*2.5, s*3.1, 0.08, 5.0);
+  floorLine(0, s*0.6, 10.08, 0.08);
+  // 주행 통로 점선
+  for (let x = -14; x < 14; x += 2) floorLine(x, s*8.6, 1.0, 0.1, new THREE.MeshBasicMaterial({ color: 0xd4a72c }));
+}
+// 레일 하부 통로
+floorLine(0, 0, 10, 1.12, new THREE.MeshBasicMaterial({ color: 0x7ab8d6, transparent: true, opacity: 0.5 }));
+{
+  const tex = new THREE.CanvasTexture(textCanvas('리오토 레일 커버 구역 · 10m', { w: 1024, h: 96, color: '#0f766e', size: 46 }));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.56), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.8 }));
+  m.rotation.x = -Math.PI/2; m.position.set(0, 0.01, 0); scene.add(m);
+}
+// 기둥
+const pillarMat = new THREE.MeshStandardMaterial({ color: 0xb4bcc8, roughness: 0.8 });
+for (const x of [-6.6, 6.6]) for (const z of [-3, 3, -11, 11]){
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, CFG.ceilY, 0.6), pillarMat);
+  p.position.set(x, CFG.ceilY/2, z); p.castShadow = true; p.receiveShadow = true; scene.add(p);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.3, 0.62), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  band.position.set(x, 0.4, z); scene.add(band);
+}
+// 천장 조명
+const lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 1.4 });
+for (const z of [-3.5, 3.5, -8.6, 8.6]) for (let x = -12; x <= 12; x += 4){
+  const l = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.12), lampMat);
+  l.position.set(x, CFG.ceilY - 0.03, z); scene.add(l);
+}
+
+// 슬롯 정의 (A1~A4, B1~B4)
+const slots = [];
+for (let i = 0; i < 8; i++){
+  const row = i < 4 ? 0 : 1, col = i % 4, sign = row === 0 ? -1 : 1;
+  const s = { i, row, col, sign, x: -3.75 + col*2.5, name: (row ? 'B' : 'A') + (col+1), car: null };
+  // 노즈 기준 포트 공칭 위치
+  s.nx = s.x + (row === 0 ? 0.5 : -0.5);
+  s.nz = sign * (2.9 - 1.95);
+  const tex = new THREE.CanvasTexture(textCanvas(s.name, { w: 128, h: 128, color: '#64748b', size: 70 }));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  lab.rotation.x = -Math.PI/2; lab.rotation.z = row === 0 ? 0 : Math.PI;
+  lab.position.set(s.x, 0.01, sign*5.0); scene.add(lab);
+  slots.push(s);
+}
+
+// ───────────────────────── H형 레일 + 버스바 ─────────────────────────
+const steel = new THREE.MeshStandardMaterial({ color: 0xa3acb8, metalness: 0.75, roughness: 0.32 });
+const copperMat = new THREE.MeshStandardMaterial({ color: 0xc87a3d, metalness: 0.9, roughness: 0.3, emissive: 0xff7a1a, emissiveIntensity: 0.0 });
+{
+  const L = CFG.railHalf*2, Y = CFG.railY;
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; scene.add(m); return m; };
+  add(new THREE.BoxGeometry(L, 0.02, 0.16), steel, 0, Y + 0.10, 0);
+  add(new THREE.BoxGeometry(L, 0.18, 0.02), steel, 0, Y, 0);
+  add(new THREE.BoxGeometry(L, 0.02, 0.16), steel, 0, Y - 0.10, 0);
+  for (const z of [-0.035, 0.035]) add(new THREE.BoxGeometry(L, 0.03, 0.012), copperMat, 0, Y + 0.03, z);
+  for (let x = -CFG.railHalf; x <= CFG.railHalf + 1e-6; x += 2.5){
+    const h = CFG.ceilY - (Y + 0.11);
+    add(new THREE.BoxGeometry(0.05, h, 0.05), steel, x, Y + 0.11 + h/2, 0);
+    add(new THREE.BoxGeometry(0.22, 0.02, 0.22), steel, x, CFG.ceilY - 0.01, 0);
+  }
+  const stopMat = new THREE.MeshStandardMaterial({ color: 0xdc2626 });
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.24, 0.2), stopMat, s*(CFG.railHalf + 0.02), Y, 0);
+}
+
+// ───────────────────────── 시뮬레이션 상태 ─────────────────────────
+const sim = {
+  t: 0, paused: false, speed: 60, mode: 'auto', robotCount: 1, arrivalRate: 5, evRatio: 1,   // 차량은 EV로 통일
+  capKW: 110, smart: true, estop: false, baseKW: 0, evKW: 0,
+  jobSeq: 1, carSeq: 1, selected: 0, follow: null,
+  stats: null,
+};
+const robots = [], cars = [], peds = [], queue = [];
+function resetStats(){
+  sim.stats = { requests: 0, full: 0, partial: 0, unserved: 0, kwh: 0, waitSum: 0, waitN: 0, overloadSec: 0, a1Req: 0 };
+}
+
+// ───────────────────────── 로그 / 토스트 ─────────────────────────
+const logEl = $('log');
+function log(msg, cls=''){
+  const d = document.createElement('div');
+  d.innerHTML = `<span class="t">${fmtHM(sim.t)}</span><span class="${cls}">${msg}</span>`;
+  logEl.prepend(d);
+  while (logEl.children.length > 80) logEl.lastChild.remove();
+}
+let toastTimer = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, 2200); }
+
+// ───────────────────────── 차량 ─────────────────────────
+const EV_COLORS = [0xe8eef5, 0x2f6fde, 0x3d4b5c, 0xb3202a, 0x1f8a70, 0x9ca3af];
+const ICE_COLORS = [0x6b7280, 0x16181d, 0xa3a3a3, 0x7a5c3a, 0x334155];
+const wheelGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.22, 20); wheelGeo.rotateZ(Math.PI/2);
+const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f1115, roughness: 0.9 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b2633, metalness: 0.6, roughness: 0.15 });
+
+// 차량 모델 로드 (실패 시 박스형 차량으로 대체)
+let CAR_MODEL = null;
+try {
+  const gltf = await new GLTFLoader().loadAsync('assets/car/ioniq5/scene.gltf');
+  const m = gltf.scene;
+  m.traverse(o => {                                      // 차체를 밝게: 금속성 완화
+    if (o.isMesh && o.material && o.material.name === 'M_Ioniq'){ o.material.metalness = 0.35; o.material.roughness = 0.3; o.material.color.multiplyScalar(1.25); }
+  });
+  m.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
+  const k = 4.6 / (bb.max.z - bb.min.z);               // 전장 4.6m로 정규화 (기존 차량 크기)
+  m.scale.setScalar(k);
+  m.position.set(-c.x*k, -bb.min.y*k, -c.z*k);          // 중심 정렬 + 바닥 접지
+  CAR_MODEL = new THREE.Group(); CAR_MODEL.add(m);
+} catch (e) { console.warn('차량 모델 로드 실패, 기본 박스 차량 사용', e); }
+
+function buildCar(car){
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: car.isEV ? pick(EV_COLORS) : pick(ICE_COLORS), metalness: 0.45, roughness: 0.38 });
+  if (CAR_MODEL){
+    // 현대 아이오닉5 glTF (차체 도장색만 차량별로 교체, 지오메트리·나머지 재질은 공유)
+    const m = CAR_MODEL.clone(true);
+    m.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true;
+      if (o.material && o.material.name === 'M_Gravity_Gold_Matte'){
+        o.material = o.material.clone();
+        o.material.color.copy(bodyMat.color);
+        car.paintMat = o.material;
+      }
+    });
+    g.add(m);
+  } else {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.56, 4.6), bodyMat);
+    body.position.y = 0.5; body.castShadow = true; body.receiveShadow = true; g.add(body);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.58, 2.3), glassMat);
+    cabin.position.set(0, 1.07, -0.3); cabin.castShadow = true; g.add(cabin);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 2.0), bodyMat);
+    roof.position.set(0, 1.38, -0.35); g.add(roof);
+    for (const x of [-0.85, 0.85]) for (const z of [-1.45, 1.45]){
+      const w = new THREE.Mesh(wheelGeo, wheelMat); w.position.set(x, 0.33, z); g.add(w);
+    }
+    const hl = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 0.6 });
+    for (const x of [-0.65, 0.65]){ const l = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.02), hl); l.position.set(x, 0.62, 2.305); g.add(l); }
+  }
+  if (car.isEV){
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 24), new THREE.MeshStandardMaterial({ color: 0x0b0d10 }));
+    base.position.set(0.5, CFG.portY - 0.0, 1.95); g.add(base);
+    car.ringMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 1.2 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.013, 10, 32), car.ringMat);
+    ring.rotation.x = Math.PI/2; ring.position.set(0.5, CFG.portY + 0.012, 1.95); g.add(ring);
+    car.portLocal = new THREE.Vector3(0.5, CFG.portY, 1.95);
+    // 라벨
+    car.labelCanvas = document.createElement('canvas'); car.labelCanvas.width = 320; car.labelCanvas.height = 84;
+    car.labelTex = new THREE.CanvasTexture(car.labelCanvas); car.labelTex.colorSpace = THREE.SRGBColorSpace;
+    car.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: car.labelTex, depthTest: false, transparent: true }));
+    car.label.scale.set(1.6, 0.42, 1); car.label.layers.set(1); car.label.position.set(0, 2.05, 0); car.label.renderOrder = 10; g.add(car.label);
+    car.labelText = '';
+  }
+  scene.add(g);
+  return g;
+}
+function drawCarLabel(car){
+  if (!car.isEV) return;
+  const pct = Math.round(car.soc*100);
+  let txt, col;
+  if (car.robot && car.robot.state === 'CHARGE'){ txt = `⚡ ${pct}% → 80%`; col = '#16a34a'; }
+  else if (car.soc >= car.target - 0.001){ txt = `완충 ${pct}%`; col = '#475569'; }
+  else if (car.job){ txt = `요청 ${pct}%`; col = '#2563eb'; }
+  else { txt = `EV ${pct}%`; col = '#334155'; }
+  const key = txt + col;
+  if (key === car.labelText) return;
+  car.labelText = key;
+  const g = car.labelCanvas.getContext('2d');
+  g.clearRect(0,0,320,84);
+  g.fillStyle = col; g.beginPath(); g.roundRect(4,4,312,76,20); g.fill();
+  g.fillStyle = '#fff'; g.font = '800 36px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${slots[car.slot].name} · ${txt}`, 160, 44);
+  car.labelTex.needsUpdate = true;
+}
+function placeCar(car, offset){
+  const s = slots[car.slot];
+  car.group.position.set(s.x + car.dx, 0, s.sign * (2.9 + car.dz + offset));
+  car.group.rotation.y = s.row === 0 ? 0 : Math.PI;
+}
+function portWorld(car){
+  car.group.updateMatrixWorld(true);
+  return car.group.localToWorld(car.portLocal.clone());
+}
+function spawnCar(slotIdx, forceEV){
+  const s = slots[slotIdx];
+  if (!s || s.car) return false;
+  const isEV = forceEV ?? (Math.random() < sim.evRatio);
+  const car = {
+    id: sim.carSeq++, slot: slotIdx, isEV,
+    dx: rand(-0.22, 0.22), dz: rand(-0.12, 0.12),          // 실제 주차 편차 (비전으로 보정)
+    soc: rand(0.18, 0.55), target: 0.8, cap: pick([58, 63, 72.6, 77.4]),
+    arriveT: sim.t, leaveT: sim.t + rand(1.5, 5.0)*3600,
+    phase: 'arriving', p: 0, plugged: false, robot: null, job: null, kwh: 0,
+  };
+  car.group = buildCar(car);
+  placeCar(car, 9);
+  s.car = car; cars.push(car);
+  return true;
+}
+function freeSlots(){ return slots.filter(s => !s.car).map(s => s.i); }
+
+function onCarParked(car){
+  car.phase = 'parked';
+  if (!car.isEV){ return; }
+  const s = slots[car.slot];
+  const job = { id: sim.jobSeq++, car, slot: car.slot, nx: s.nx, nz: s.nz, reqT: sim.t, robot: null,
+                status: sim.mode === 'semi' ? 'approval' : 'waiting' };
+  car.job = job; queue.push(job);
+  sim.stats.requests++; if (car.slot === 0) sim.stats.a1Req++;
+  log(`${s.name} EV 입차 · 앱 충전 요청 (SoC ${Math.round(car.soc*100)}% → 80%, 출차 예정 ${fmtHM(car.leaveT)})`);
+}
+
+function removeJob(job){ const k = queue.indexOf(job); if (k >= 0) queue.splice(k, 1); }
+
+function updateCars(dts, dtm){
+  for (let k = cars.length - 1; k >= 0; k--){
+    const car = cars[k];
+    if (car.phase === 'arriving'){
+      car.p = Math.min(1, car.p + dtm/3.2);
+      const e = 1 - Math.pow(1 - car.p, 3);
+      placeCar(car, 9*(1-e));
+      if (car.p >= 1) onCarParked(car);
+    } else if (car.phase === 'parked'){
+      if (sim.t >= car.leaveT){
+        car.wantLeave = true;
+        const r = car.robot;
+        if (car.job && !r){                                // 아직 배차 전
+          removeJob(car.job); car.job = null; sim.stats.unserved++;
+          log(`${slots[car.slot].name} 차량 출차 — 충전 받지 못함`, 'warn');
+        }
+        if (r){
+          if (['MOVE','SCAN','ALIGN'].includes(r.state)){ r.cancel(); sim.stats.unserved++; log(`${slots[car.slot].name} 출차로 ${r.name} 출동 취소`, 'warn'); }
+          else if (r.state === 'CHARGE'){ r.finish('leave'); }
+          else if (r.state === 'LOWER' || r.state === 'DOCK'){ r.state = 'RETRACT'; }
+        }
+        if (!car.robot && !car.plugged){ car.phase = 'leaving'; car.p = 0; if (car.ringMat) car.ringMat.emissiveIntensity = 0; }
+      }
+    } else if (car.phase === 'leaving'){
+      car.p = Math.min(1, car.p + dtm/3.2);
+      placeCar(car, 9*car.p*car.p);
+      if (car.p >= 1){
+        scene.remove(car.group);
+        if (!CAR_MODEL) car.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); // 모델 지오메트리는 공유
+        if (car.paintMat) car.paintMat.dispose();
+        slots[car.slot].car = null; cars.splice(k, 1);
+      }
+    }
+    if (car.isEV) drawCarLabel(car);
+  }
+}
+
+// ───────────────────────── 보행자 ─────────────────────────
+function spawnPed(){
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: pick([0xf97316, 0x60a5fa, 0xf43f5e, 0xa3e635]) });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.85, 4, 10), mat); body.position.y = 0.72; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1c7a5 })); head.position.y = 1.42; g.add(head);
+  const r = robots[sim.selected];
+  const dir = r && r.x > 0 ? -1 : 1;   // 선택 로봇에 가까운 쪽에서 진입
+  g.position.set(-7.5*dir, 0, rand(-0.25, 0.25)); g.rotation.y = dir > 0 ? Math.PI/2 : -Math.PI/2;
+  scene.add(g); peds.push({ g, v: 1.1*dir, ph: 0 });
+  log('보행자가 레일 하부 통로에 진입', '');
+}
+function updatePeds(dtm){
+  for (let k = peds.length - 1; k >= 0; k--){
+    const p = peds[k];
+    p.g.position.x += p.v*dtm; p.ph += dtm*9;
+    p.g.position.y = Math.abs(Math.sin(p.ph))*0.04;
+    if (Math.abs(p.g.position.x) > 7.6){ scene.remove(p.g); peds.splice(k, 1); }
+  }
+}
+
+// ───────────────────────── 충전 로봇 ─────────────────────────
+function logoTexture(){
+  const c = textCanvas(['Li Auto', 'AI Rail Charger'], { w: 512, h: 256, bg: '#f8fafc', color: '#1d4ed8', size: 78 });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const LOGO = logoTexture();
+class Robot {
+  constructor(idx, home){
+    Object.assign(this, { idx, name: 'R' + (idx+1), home, x: home, z: 0, L: 0, state: 'IDLE', job: null, timer: 0,
+      powerKW: 0, busy: 0, hold: false, holdLogged: false, meas: null, err: { x: 0, z: 0 }, finalErr: null, m: { x: home, z: 0, L: 0 } });
+    this.build();
+  }
+  build(){
+    const g = this.group = new THREE.Group();
+    const Y = CFG.railY;
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.5, roughness: 0.5 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.1 });
+    // 트롤리 (레일 하부 플랜지 주행)
+    for (const z of [-0.1, 0.1]){ const p = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.012), dark); p.position.set(0, Y - 0.06, z); g.add(p); }
+    const wgeo = new THREE.CylinderGeometry(0.035, 0.035, 0.03, 14); wgeo.rotateX(Math.PI/2);
+    for (const x of [-0.12, 0.12]) for (const z of [-0.06, 0.06]){ const w = new THREE.Mesh(wgeo, dark); w.position.set(x, Y - 0.055, z); g.add(w); }
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.02), copperMat); shoe.position.set(0, Y + 0.03, 0.055); g.add(shoe); // 컬렉터 슈
+    const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.22), dark); hanger.position.set(0, Y - 0.17, 0); g.add(hanger);
+    // 본체
+    const mats = [white, white, white, white, new THREE.MeshStandardMaterial({ map: LOGO }), new THREE.MeshStandardMaterial({ map: LOGO })];
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.46), mats);
+    body.position.y = 2.96; body.castShadow = true; g.add(body);
+    this.ledMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x22d3ee, emissiveIntensity: 1.5 });
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.575, 0.03, 0.475), this.ledMat); led.position.y = 2.81; g.add(led);
+    // Y축 횡행 빔
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, CFG.yRange*2 + 0.25), dark); beam.position.y = 2.74; beam.castShadow = true; g.add(beam);
+    // 윈치 헤드
+    const head = this.head = new THREE.Group(); head.position.y = 2.66; g.add(head);
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.22), white); hb.castShadow = true; head.add(hb);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 }));
+    drum.rotation.z = Math.PI/2; drum.position.y = 0.02; head.add(drum); this.drum = drum;
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x6366f1, emissiveIntensity: 0.6 }));
+    lens.position.set(0.075, -0.07, 0.075); head.add(lens);
+    // 케이블 + 커넥터
+    const cgeo = new THREE.CylinderGeometry(0.013, 0.013, 1, 8); cgeo.translate(0, -0.5, 0);
+    this.cableMat = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x22c55e, emissiveIntensity: 0 });
+    this.cable = new THREE.Mesh(cgeo, this.cableMat); this.cable.position.y = -0.06; head.add(this.cable);
+    const conn = this.conn = new THREE.Group(); head.add(conn);
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.08, CFG.connH, 0.1), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 }));
+    cb.position.y = -CFG.connH/2; cb.castShadow = true; conn.add(cb);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.4 }));
+    tip.position.y = -CFG.connH - 0.005; conn.add(tip);
+    // 비전 콘 (레이어1 → 비전카메라에는 안 보임)
+    this.cone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.75, 28, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+    this.cone.position.set(0.075, -0.06 - 0.875, 0.075); this.cone.layers.set(1); this.cone.visible = false; head.add(this.cone);
+    // 비전 카메라 (하향)
+    this.cam = new THREE.PerspectiveCamera(58, 280/210, 0.02, 10);
+    this.cam.position.set(0.075, -0.09, 0.075); this.cam.rotation.x = -Math.PI/2; head.add(this.cam);
+    // 이름표
+    const lt = new THREE.CanvasTexture(textCanvas(this.name, { w: 128, h: 64, bg: '#0e7490', size: 40 })); lt.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt, depthTest: false })); sp.scale.set(0.5, 0.25, 1); sp.position.y = 3.3 + 0.0; sp.position.z = 0.0; sp.position.y = 3.15; sp.position.x = 0; sp.center.set(0.5, -0.6); sp.renderOrder = 11; sp.layers.set(1); g.add(sp);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    scene.add(g);
+    this.sync();
+  }
+  sync(){
+    this.group.position.x = this.x;
+    this.head.position.z = this.z;
+    this.cable.scale.y = Math.max(this.L, 0.001);
+    this.cable.visible = this.L > 0.005;
+    this.conn.position.y = -0.06 - this.L;
+    this.drum.rotation.x = this.L * 12;
+  }
+  tgtX(){
+    switch (this.state){
+      case 'IDLE': return this.x;
+      case 'MANUAL': return this.m.x;
+      case 'HOME': case 'RETRACT': return this.home;
+      default: return this.job ? this.job.nx : this.home;
+    }
+  }
+  span(){ const t = this.tgtX(); return [Math.min(this.x, t), Math.max(this.x, t)]; }
+  plugL(){ return CFG.headBottom - CFG.connH - CFG.portY; }
+  moveXZ(tx, tz, vx, vz, dt){
+    this.x = approach(this.x, tx, vx*dt); this.z = approach(this.z, tz, vz*dt);
+    return Math.abs(this.x - tx) < 1e-4 && Math.abs(this.z - tz) < 1e-4;
+  }
+  assign(job){
+    this.job = job; job.robot = this; job.status = 'assigned'; job.car.robot = this;
+    this.state = 'MOVE'; this.finalErr = null;
+    log(`AI 관제: ${this.name} → ${slots[job.slot].name} 배차 (출차 임박 우선 · 이동 ${Math.abs(this.x - job.nx).toFixed(1)}m)`, 'ai');
+  }
+  cancel(){
+    if (this.job){ removeJob(this.job); this.job.car.robot = null; this.job.car.job = null; }
+    this.job = null; this.state = this.L > 0 ? 'RETRACT' : 'HOME';
+  }
+  finish(reason){
+    const job = this.job, car = job.car;
+    if (reason === 'full'){ sim.stats.full++; log(`${slots[job.slot].name} 충전 완료 (${car.kwh.toFixed(1)}kWh) · ${this.name} 케이블 회수`, 'ok'); }
+    else { sim.stats.partial++; log(`${slots[job.slot].name} 출차 요청 → 충전 중단 (${car.kwh.toFixed(1)}kWh) · 케이블 회수`, 'warn'); }
+    this.state = 'RETRACT'; this.powerKW = 0;
+  }
+  pedNearby(){
+    return peds.some(p => Math.abs(p.g.position.x - this.x) < 1.3 && Math.abs(p.g.position.z - this.z) < 1.1);
+  }
+  update(dts, dtm){
+    if (sim.estop){ this.powerKW = 0; this.sync(); return; }
+    const risky = ['LOWER', 'DOCK', 'RETRACT'].includes(this.state) || (this.state === 'MANUAL' && this.L > 0.3);
+    this.hold = risky && this.pedNearby();
+    if (this.hold && !this.holdLogged){ log(`${this.name} 보행자 감지 → 윈치 동작 일시정지 (안전 인터록)`, 'warn'); this.holdLogged = true; }
+    if (!this.hold && this.holdLogged){ log(`${this.name} 보행자 통과 확인 → 동작 재개`); this.holdLogged = false; }
+    const car = this.job && this.job.car;
+    switch (this.state){
+      case 'HOME':
+        if (this.moveXZ(this.home, 0, CFG.vX, CFG.vY, dtm)) this.state = 'IDLE';
+        break;
+      case 'MOVE':
+        if (this.moveXZ(this.job.nx, this.job.nz, CFG.vX, CFG.vY, dtm)){ this.state = 'SCAN'; this.timer = 1.4; }
+        break;
+      case 'SCAN':
+        this.timer -= dtm;
+        if (this.timer <= 0){
+          const p = portWorld(car);
+          this.meas = { x: p.x + rand(-0.0005, 0.0005), z: p.z + rand(-0.0005, 0.0005) };
+          log(`${this.name} 비전 인식: 충전 포트 편차 Δx ${((this.meas.x - this.x)*1000).toFixed(0)}mm, Δy ${((this.meas.z - this.z)*1000).toFixed(0)}mm`, 'ai');
+          this.state = 'ALIGN';
+        }
+        break;
+      case 'ALIGN':
+        if (this.moveXZ(this.meas.x, this.meas.z, CFG.vAlign, CFG.vAlign, dtm)) this.state = 'LOWER';
+        break;
+      case 'LOWER':
+        if (this.hold) break;
+        this.L = approach(this.L, this.plugL() - 0.04, CFG.vWinch*dtm);
+        if (this.L >= this.plugL() - 0.0401){ this.state = 'DOCK'; this.timer = 1.2; }
+        break;
+      case 'DOCK':
+        if (this.hold) break;
+        this.L = approach(this.L, this.plugL(), 0.04*dtm);
+        this.timer -= dtm;
+        if (this.timer <= 0 && this.L >= this.plugL() - 1e-4){
+          const p = portWorld(car);
+          this.finalErr = Math.hypot(p.x - this.x, p.z - this.z)*1000 + rand(0.1, 0.4);
+          car.plugged = true; this.state = 'CHARGE';
+          sim.stats.waitSum += sim.t - this.job.reqT; sim.stats.waitN++;
+          log(`${this.name} 도킹 완료 (정밀도 ±${this.finalErr.toFixed(1)}mm) → 충전 시작`, 'ok');
+        }
+        break;
+      case 'CHARGE': {
+        const e = this.powerKW * dts / 3600;
+        car.kwh += e; sim.stats.kwh += e; car.soc = Math.min(car.target, car.soc + e / car.cap);
+        if (car.soc >= car.target - 1e-6) this.finish('full');
+        break;
+      }
+      case 'RETRACT':
+        if (this.hold) break;
+        this.L = approach(this.L, 0, CFG.vWinch*dtm);
+        if (car && this.L < this.plugL() - 0.3) car.plugged = false;
+        if (this.L <= 0){
+          if (this.job){ removeJob(this.job); car.robot = null; car.job = null; if (car.ringMat){ car.ringMat.color.set(0xffffff); car.ringMat.emissive.set(0xffffff); car.ringMat.emissiveIntensity = 0.3; } }
+          this.job = null; this.state = 'HOME';
+        }
+        break;
+      case 'MANUAL': {
+        let lo = -4.65, hi = 4.65;
+        for (const o of robots){ if (o === this) continue; if (o.home < this.home) lo = Math.max(lo, o.span()[1] + CFG.gap); else hi = Math.min(hi, o.span()[0] - CFG.gap); }
+        this.moveXZ(clamp(this.m.x, lo, hi), this.m.z, CFG.vX*0.6, CFG.vY, dtm);
+        if (!this.hold) this.L = approach(this.L, this.m.L, CFG.vWinch*dtm);
+        break;
+      }
+    }
+    if (this.state !== 'CHARGE') this.powerKW = 0;
+    if (this.state !== 'IDLE') this.busy += dts;
+    this.sync();
+  }
+  visual(time){
+    const st = sim.estop ? 'ESTOP' : (this.hold ? 'HOLD' : this.state);
+    const col = STATE_KO[st][1];
+    this.ledMat.emissive.set(col);
+    this.ledMat.emissiveIntensity = (st === 'ESTOP' || st === 'HOLD') ? (Math.sin(time*10) > 0 ? 2.2 : 0.2) : 1.6;
+    this.cone.visible = (this.state === 'SCAN' || this.state === 'ALIGN') && !sim.estop;
+    this.cone.material.opacity = 0.1 + 0.06*Math.sin(time*8);
+    this.cableMat.emissiveIntensity = this.state === 'CHARGE' ? 0.5 + 0.3*Math.sin(time*4) : 0;
+  }
+  dispose(){ scene.remove(this.group); }
+}
+
+function buildRobots(n){
+  robots.forEach(r => r.dispose()); robots.length = 0;
+  const homes = n === 1 ? [-4.65] : [-4.65, 4.65];
+  homes.forEach((h, i) => robots.push(new Robot(i, h)));
+  sim.selected = 0;
+}
+
+// ───────────────────────── AI 관제 배차 (충돌 회피) ─────────────────────────
+function canReach(r, x){
+  for (const o of robots){
+    if (o === r) continue;
+    const [lo, hi] = o.span();
+    if (o.home < r.home){ if (x < hi + CFG.gap || r.x < hi + CFG.gap - 1e-6) return false; }
+    else { if (x > lo - CFG.gap || r.x > lo - CFG.gap + 1e-6) return false; }
+  }
+  return true;
+}
+function dispatch(){
+  if (sim.mode === 'manual' || sim.estop) return;
+  const waiting = queue.filter(j => j.status === 'waiting').sort((a, b) => a.car.leaveT - b.car.leaveT);
+  for (const job of waiting){
+    const cands = robots.filter(r => (r.state === 'IDLE' || r.state === 'HOME') && canReach(r, job.nx));
+    if (!cands.length) continue;
+    cands.sort((a, b) => Math.abs(a.x - job.nx) - Math.abs(b.x - job.nx));
+    cands[0].assign(job);
+  }
+}
+
+// ───────────────────────── PDU 스마트 부하 관리 ─────────────────────────
+function baseLoad(t){
+  const h = ((START + t) % 86400) / 3600;
+  return 42 + 26*Math.max(0, Math.sin(Math.PI*(h - 7)/12)) + 3*Math.sin(t/700) + 1.5*Math.sin(t/233);
+}
+function updatePDU(dts){
+  sim.baseKW = baseLoad(sim.t);
+  const charging = robots.filter(r => r.state === 'CHARGE' && !sim.estop).sort((a, b) => a.job.car.leaveT - b.job.car.leaveT);
+  let avail = Math.max(0, sim.capKW - sim.baseKW);
+  for (const r of charging){
+    const car = r.job.car;
+    const taper = car.soc > 0.75 ? 0.6 : 1;   // 고SoC 구간 테이퍼
+    const want = CFG.robotMaxKW * taper;
+    r.powerKW = sim.smart ? Math.min(want, avail) : want;
+    avail -= r.powerKW;
+  }
+  sim.evKW = charging.reduce((s, r) => s + r.powerKW, 0);
+  if (sim.baseKW + sim.evKW > sim.capKW + 1e-6) sim.stats.overloadSec += dts;
+}
+
+// ───────────────────────── 메인 스텝 ─────────────────────────
+function step(dts, dtm){
+  sim.t += dts;
+  // 차량 유입 (포아송)
+  if (Math.random() < sim.arrivalRate * dts / 3600){
+    const f = freeSlots(); if (f.length) spawnCar(pick(f));
+  }
+  updateCars(dts, dtm);
+  updatePeds(dtm);
+  dispatch();
+  updatePDU(dts);
+  robots.forEach(r => r.update(dts, dtm));
+}
+
+// ───────────────────────── 패널 UI ─────────────────────────
+function badge(st){ const [t, c] = STATE_KO[st]; return `<span class="badge" style="background:${c}22;color:${c};border:1px solid ${c}66">${t}</span>`; }
+function updatePanel(){
+  $('clock').textContent = fmtClock(sim.t);
+  // 로봇 카드
+  $('robotCards').innerHTML = robots.map((r, i) => {
+    const st = sim.estop ? 'ESTOP' : (r.hold ? 'HOLD' : r.state);
+    const job = r.job ? slots[r.job.slot].name : '-';
+    return `<div class="robot ${i === sim.selected ? 'sel' : ''}" data-r="${i}">
+      <div class="top"><span class="nm">${r.name}</span>${badge(st)}<span class="note" style="margin-left:auto">작업: ${job}</span></div>
+      <div class="meta"><div>X축<b>${r.x.toFixed(2)}m</b></div><div>Y축<b>${r.z.toFixed(2)}m</b></div><div>케이블<b>${r.L.toFixed(2)}m</b></div><div>출력<b>${r.powerKW.toFixed(1)}kW</b></div></div>
+    </div>`;
+  }).join('');
+  // PDU
+  const cap = sim.capKW, base = sim.baseKW, ev = sim.evKW, over = base + ev > cap;
+  const tot = Math.max(cap, base + ev);
+  $('pduBar').innerHTML = `<div style="width:${base/tot*100}%;background:#64748b"></div><div style="width:${ev/tot*100}%;background:${over ? '#ef4444' : '#22c55e'}"></div>`;
+  $('baseKW').textContent = base.toFixed(1); $('evKW').textContent = ev.toFixed(1);
+  $('pduState').innerHTML = over ? '<b style="color:#ef4444">⚠ 수전 용량 초과</b>' : `<span>합계 ${(base + ev).toFixed(1)} / ${cap} kW</span>`;
+  // 큐
+  const items = queue.slice().sort((a, b) => a.reqT - b.reqT);
+  $('queue').innerHTML = items.length ? items.map(j => {
+    const c = j.car, w = Math.round((sim.t - j.reqT)/60);
+    let st;
+    if (j.status === 'approval') st = `<button data-approve="${j.id}" class="primary">승인·출동</button>`;
+    else if (j.status === 'waiting') st = `<span class="st">배차 대기 ${w}분</span>`;
+    else st = `<span class="st">${j.robot.name} · ${STATE_KO[j.robot.state][0]}</span>`;
+    return `<div class="job"><span class="slot">${slots[j.slot].name}</span><span>SoC ${Math.round(c.soc*100)}%→80% · 출차 ${fmtHM(c.leaveT)}</span>${j.status === 'approval' ? `<span class="st">${w}분</span>` : ''}${st}</div>`;
+  }).join('') : '<div class="empty">대기 중인 충전 요청이 없습니다.</div>';
+  // KPI
+  const S = sim.stats;
+  $('kKwh').innerHTML = `${S.kwh.toFixed(1)} <small>kWh</small>`;
+  $('kRev').innerHTML = `${won(S.kwh*CFG.pricePerKWh)}<small>원</small> / ${won(S.kwh*CFG.marginPerKWh)}<small>원</small>`;
+  const util = sim.t > 0 ? robots.reduce((s, r) => s + r.busy, 0) / (robots.length * sim.t) : 0;
+  $('kUtil').innerHTML = `${(util*100).toFixed(0)}<small>%</small>`;
+  $('kUtil').style.color = util >= 0.7 ? '#86efac' : '';
+  $('kWait').innerHTML = S.waitN ? `${(S.waitSum/S.waitN/60).toFixed(0)}<small>분</small>` : '-';
+  $('kReq').innerHTML = `${S.requests} <small>/</small> ${S.full} <small>/</small> ${S.partial}`;
+  $('kUns').innerHTML = `${S.unserved}<small>건</small>`;
+  $('kCover').innerHTML = `8<small>면 / 로봇 ${robots.length}대</small>`;
+  $('kOver').innerHTML = `${(S.overloadSec/60).toFixed(0)}<small>분</small>`;
+  $('kOver').style.color = S.overloadSec > 0 ? '#fca5a5' : '';
+  $('kFixed').innerHTML = `비교: 동일 위치에 <b>고정형 충전기 1기(A1 전용)</b>였다면 전체 요청 ${S.requests}건 중 <b>${S.a1Req}건</b>만 응대 가능 — 리오토 레일 1식은 8면 전체를 커버합니다.`;
+  // 수동
+  if (sim.mode === 'manual'){
+    const r = robots[sim.selected];
+    $('mxV').textContent = r.x.toFixed(2); $('mzV').textContent = r.z.toFixed(2); $('mLV').textContent = r.L.toFixed(2);
+    $('manualNote').textContent = r.state === 'MANUAL' ? `${r.name} 수동 조작 중 — 슬라이더로 X·Y·윈치를 구동합니다.` : `${r.name}은(는) 현재 작업 완료 후 수동 모드로 전환됩니다.`;
+  }
+}
+function updatePip(){
+  const r = robots[sim.selected]; if (!r) return;
+  $('pipLbl').textContent = `비전 센서 · ${r.name} (하향 카메라)`;
+  let t = '대기 · 포트 미탐지';
+  if (sim.estop) t = '⛔ 비상정지';
+  else if (r.hold) t = '⚠ 보행자 감지 — 하강 정지';
+  else if (r.state === 'MOVE') t = `목표 ${slots[r.job.slot].name} 접근 중 · 잔여 ${Math.abs(r.x - r.job.nx).toFixed(2)}m`;
+  else if (r.state === 'SCAN') t = '충전 포트 탐색 중…';
+  else if (r.state === 'ALIGN') t = `정렬 오차 Δx ${((r.meas.x - r.x)*1000).toFixed(1)}mm · Δy ${((r.meas.z - r.z)*1000).toFixed(1)}mm`;
+  else if (r.state === 'LOWER') t = `윈치 하강 ${r.L.toFixed(2)} / ${r.plugL().toFixed(2)}m`;
+  else if (r.state === 'DOCK') t = '체결 중…';
+  else if (r.state === 'CHARGE') t = `체결 정밀도 ±${r.finalErr.toFixed(1)}mm · ${r.powerKW.toFixed(1)}kW 충전`;
+  else if (r.state === 'RETRACT') t = `케이블 회수 ${r.L.toFixed(2)}m`;
+  else if (r.state === 'MANUAL') t = `수동 · X ${r.x.toFixed(2)} Y ${r.z.toFixed(2)} 케이블 ${r.L.toFixed(2)}m`;
+  $('pipInfo').textContent = t;
+}
+
+// ───────────────────────── 입력 이벤트 ─────────────────────────
+$('btnPlay').onclick = () => { sim.paused = !sim.paused; $('btnPlay').textContent = sim.paused ? '▶ 재생' : '⏸ 일시정지'; };
+$('speed').onchange = e => sim.speed = +e.target.value;
+$('rate').oninput = e => { sim.arrivalRate = +e.target.value; $('rateV').textContent = `${sim.arrivalRate} 대/h`; };
+$('evRatio').oninput = e => { sim.evRatio = e.target.value/100; $('evRatioV').textContent = `${e.target.value}%`; };
+$('cap').oninput = e => { sim.capKW = +e.target.value; $('capV').textContent = `${sim.capKW} kW`; };
+$('smart').onchange = e => { sim.smart = e.target.checked; log(sim.smart ? 'PDU 스마트 부하관리 ON' : 'PDU 스마트 부하관리 OFF — 로봇별 최대 출력 고정', sim.smart ? 'ai' : 'warn'); };
+$('mode').onchange = e => setMode(e.target.value);
+$('robots').onchange = e => { sim.robotCount = +e.target.value; resetSim(); toast(`충전 로봇 ${sim.robotCount}대로 초기화했습니다`); };
+$('btnReset').onclick = () => { resetSim(); toast('시뮬레이션을 초기화했습니다'); };
+$('btnEV').onclick = () => { const f = freeSlots(); if (!f.length) return toast('빈 주차면이 없습니다'); spawnCar(pick(f), true); };
+$('btnPed').onclick = spawnPed;
+$('btnEstop').onclick = () => {
+  sim.estop = !sim.estop;
+  $('btnEstop').classList.toggle('on', sim.estop);
+  $('btnEstop').textContent = sim.estop ? '✅ 비상정지 해제' : '⛔ 비상정지';
+  $('estopBanner').style.display = sim.estop ? 'block' : 'none';
+  log(sim.estop ? '비상정지 회로 작동 — 전 구동부 및 충전 출력 차단' : '비상정지 해제 — 운영 재개', 'warn');
+};
+for (const id of ['mx', 'mz', 'mL']) $(id).oninput = () => {
+  const r = robots[sim.selected]; r.m.x = +$('mx').value; r.m.z = +$('mz').value; r.m.L = +$('mL').value;
+};
+$('robotCards').onclick = e => { const d = e.target.closest('[data-r]'); if (!d) return; selectRobot(+d.dataset.r); };
+$('queue').onclick = e => {
+  const b = e.target.closest('[data-approve]'); if (!b) return;
+  const j = queue.find(q => q.id === +b.dataset.approve);
+  if (j && j.status === 'approval'){ j.status = 'waiting'; log(`운영자 승인: ${slots[j.slot].name} 충전 출동`, 'ai'); updatePanel(); }
+};
+function selectRobot(i){
+  sim.selected = i;
+  if (sim.mode === 'manual') enterManual();
+  updatePanel();
+}
+function enterManual(){
+  robots.forEach((r, i) => { if (i !== sim.selected && r.state === 'MANUAL'){ r.state = r.L > 0 ? 'RETRACT' : 'HOME'; } });
+  const r = robots[sim.selected];
+  r.m = { x: r.x, z: r.z, L: r.L };
+  $('mx').value = r.x; $('mz').value = r.z; $('mL').value = r.L;
+}
+function setMode(m){
+  const prev = sim.mode; sim.mode = m;
+  $('manualBox').style.display = m === 'manual' ? 'block' : 'none';
+  if (m !== 'semi') queue.forEach(j => { if (j.status === 'approval') j.status = 'waiting'; });
+  if (prev === 'manual' && m !== 'manual') robots.forEach(r => { if (r.state === 'MANUAL') r.state = r.L > 0 ? 'RETRACT' : 'HOME'; });
+  if (m === 'manual') enterManual();
+  log({ auto: '운영 모드: 자동 (AI 관제 배차)', semi: '운영 모드: 반자동 — 출동 전 운영자 승인 필요', manual: '운영 모드: 수동 조작' }[m], 'ai');
+}
+// 수동 모드: 선택 로봇이 IDLE/HOME이 되면 MANUAL 전환
+function manualTick(){
+  if (sim.mode !== 'manual') return;
+  const r = robots[sim.selected];
+  if (r && (r.state === 'IDLE' || r.state === 'HOME') && !r.job){ r.state = 'MANUAL'; r.m = { x: +$('mx').value, z: +$('mz').value, L: +$('mL').value }; }
+}
+
+// 클릭으로 EV 입차
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downPos = null;
+canvas.addEventListener('pointerdown', e => downPos = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5) return;
+  const rect = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - rect.left)/rect.width)*2 - 1, -((e.clientY - rect.top)/rect.height)*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  // 로봇 클릭 → 선택
+  for (const r of robots){ if (ray.intersectObject(r.group, true).length){ selectRobot(r.idx); return; } }
+  const hit = ray.intersectObject(floor)[0]; if (!hit) return;
+  const { x, z } = hit.point;
+  if (Math.abs(x) >= 5 || Math.abs(z) < 0.6 || Math.abs(z) > 5.6) return;
+  const idx = (z < 0 ? 0 : 4) + Math.floor((x + 5)/2.5);
+  if (slots[idx].car) return toast(`${slots[idx].name}은(는) 이미 주차 중입니다`);
+  spawnCar(idx, true);
+});
+
+// 카메라 뷰
+document.querySelectorAll('#viewBtns button').forEach(b => b.onclick = () => setView(b.dataset.view));
+function robotFocus(mode){
+  const r = robots[sim.selected];
+  return mode === 'dock' ? new THREE.Vector3(r.x, 1.3, r.z) : new THREE.Vector3(r.x, 2.4, r.z);
+}
+function setView(v){
+  sim.follow = null;
+  if (v === 'overview'){ camera.position.set(9.5, 7.2, 11); controls.target.set(0, 1.4, 0); }
+  else if (v === 'top'){ camera.position.set(0, 19, 0.01); controls.target.set(0, 0, 0); }
+  else {
+    sim.follow = v;
+    const p = robotFocus(v); controls.target.copy(p);
+    camera.position.copy(p).add(v === 'dock' ? new THREE.Vector3(1.6, 0.9, 2.2) : new THREE.Vector3(3.4, 1.8, 4.2));
+  }
+}
+
+// ───────────────────────── 초기화 / 루프 ─────────────────────────
+function resetSim(){
+  cars.forEach(c => scene.remove(c.group)); cars.length = 0;
+  peds.forEach(p => scene.remove(p.g)); peds.length = 0;
+  queue.length = 0; slots.forEach(s => s.car = null);
+  sim.t = 0; sim.estop = false; $('btnEstop').classList.remove('on'); $('btnEstop').textContent = '⛔ 비상정지'; $('estopBanner').style.display = 'none';
+  resetStats(); buildRobots(sim.robotCount);
+  logEl.innerHTML = '';
+  log(`시스템 기동 · 레일 10m / 커버 8면 / 충전 로봇 ${sim.robotCount}대 / 수전 ${sim.capKW}kW`, 'ai');
+  // 초기 차량 배치
+  spawnCar(2, true); spawnCar(5, false); spawnCar(7, true);
+  if (sim.mode === 'manual') enterManual();
+  updatePanel();
+}
+
+function resize(){
+  const vp = $('viewport'); const w = vp.clientWidth, h = vp.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('viewport'));
+
+let last = performance.now(), uiAcc = 0;
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (!sim.paused){
+    const dts = dt * sim.speed, dtm = dt * Math.min(sim.speed, 3);
+    manualTick();
+    step(dts, dtm);
+  }
+  const time = now/1000;
+  robots.forEach(r => r.visual(time));
+  copperMat.emissiveIntensity = 0.05 + Math.min(1, sim.evKW/60)*0.5*(0.8 + 0.2*Math.sin(time*6));
+  for (const c of cars){
+    if (!c.ringMat || c.phase !== 'parked') continue;
+    if (c.robot && c.robot.state === 'CHARGE'){ c.ringMat.color.set(0x22c55e); c.ringMat.emissive.set(0x22c55e); c.ringMat.emissiveIntensity = 1.2 + 0.6*Math.sin(time*5); }
+    else if (c.job){ c.ringMat.color.set(0x3b82f6); c.ringMat.emissive.set(0x3b82f6); c.ringMat.emissiveIntensity = 0.6 + 0.8*Math.abs(Math.sin(time*3)); }
+  }
+  if (sim.follow && robots[sim.selected]){
+    const p = robotFocus(sim.follow);
+    const d = p.sub(controls.target).multiplyScalar(Math.min(1, dt*5));
+    controls.target.add(d); camera.position.add(d);
+  }
+  controls.update();
+  uiAcc += dt; if (uiAcc > 0.2){ uiAcc = 0; updatePanel(); }
+  updatePip();
+
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+  renderer.render(scene, camera);
+  const r = robots[sim.selected];
+  if (r){
+    renderer.setScissorTest(true);
+    renderer.setScissor(16, 16, 280, 210); renderer.setViewport(16, 16, 280, 210);
+    renderer.render(scene, r.cam);
+    renderer.setScissorTest(false);
+  }
+  requestAnimationFrame(frame);
+}
+
+resetSim();
+resize();
+requestAnimationFrame(frame);
+window.__sim = { sim, robots, cars, queue, step, spawnCar, spawnPed, setMode };
+</script>
+</body>
+</html>

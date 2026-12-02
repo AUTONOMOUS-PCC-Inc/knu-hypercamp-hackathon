@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1115" />
+  <title>RAIL / Autonomous Charge Operations</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+    :root{color-scheme:dark;--bg:#090d14;--panel:#101722;--panel2:#141e2b;--line:#263247;--muted:#8390a0;--text:#e7edf6;--mint:#23c9ee;--cyan:#28b9f3;--orange:#ffb94f;--red:#ff7878}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px 'Manrope','Noto Sans KR',sans-serif;min-height:100vh}button{font:inherit;color:inherit;cursor:pointer} .mono{font-family:'DM Mono',monospace;letter-spacing:.04em}
+    .app{max-width:1600px;margin:auto;padding:0 28px 24px}.topbar{height:60px;border-bottom:1px solid #202b3c;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:27px;height:27px;border:1px solid #1d7894;border-radius:5px;display:grid;place-items:center;color:var(--mint);font-size:14px}.brand-name{font-size:13px;font-weight:800;letter-spacing:.13em}.brand-sub{font:9px 'DM Mono';color:var(--muted);letter-spacing:.1em;margin-top:2px}.top-right{display:flex;align-items:center;gap:18px;color:#a9b5b5;font-size:11px}.live{display:flex;gap:8px;align-items:center}.dot{width:7px;height:7px;background:var(--mint);border-radius:50%;box-shadow:0 0 12px #23c9ee88}.date{color:#75848a}.heading{display:flex;align-items:end;justify-content:space-between;padding:19px 0 15px}.eyebrow{color:var(--mint);font:10px 'DM Mono';letter-spacing:.16em;margin-bottom:7px}.heading h1{font-size:22px;line-height:1.1;margin:0;font-weight:600;letter-spacing:-.035em}.heading p{margin:6px 0 0;color:var(--muted);font-size:11px}.station-chip{border:1px solid var(--line);border-radius:5px;padding:8px 10px;color:#b4c0c0;font-size:10px}.station-chip span{color:var(--mint);margin-right:8px}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:stretch}.maincol{min-width:0;display:flex;flex-direction:column;gap:11px}.scene-card,.side-card,.metric-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}.scene-card{position:relative;min-height:540px}.scene-head{position:absolute;z-index:2;left:15px;right:15px;top:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}.scene-label{font:9px 'DM Mono';color:#9eacad;letter-spacing:.12em}.scene-label b{color:var(--text);font-weight:500}.scene-tools{display:flex;gap:6px;pointer-events:auto}.icon-btn{height:26px;width:28px;border-radius:4px;border:1px solid #314148;background:#111a1fdd;color:#a9b7b8;font-size:13px}.icon-btn:hover{border-color:#697f81;color:white}.scene-hud{position:absolute;z-index:2;left:14px;bottom:14px;display:flex;gap:15px;pointer-events:none}.hud-item{display:grid;gap:4px}.hud-item span:first-child{font:8px 'DM Mono';color:#75858a;letter-spacing:.12em}.hud-item span:last-child{font:10px 'DM Mono';color:#dae3dd}.hud-item .accent{color:var(--mint)!important}.scene-legend{position:absolute;right:14px;bottom:15px;z-index:2;display:flex;gap:10px;color:#a3b0b0;font-size:9px;pointer-events:none}.legend{display:flex;align-items:center;gap:6px}.legend i{width:7px;height:7px;border-radius:50%;background:var(--mint)}.legend i.idle{background:#68777b}.legend i.queue{background:var(--orange)}#scene{width:100%;height:540px;display:block}.scene-fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0a0e16aa,transparent 17%,transparent 82%,#0a0e1688)}
+    .process{padding:15px 18px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.process-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.section-title{font-size:12px;font-weight:700;letter-spacing:.02em}.section-meta{font:10px 'DM Mono';color:var(--muted)}.steps{display:grid;grid-template-columns:repeat(7,1fr);position:relative}.steps:before{content:'';position:absolute;height:1px;background:#2b393e;left:7%;right:7%;top:12px}.step{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;color:#77878b;text-align:center}.step-node{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#172126;border:1px solid #354449;font:10px 'DM Mono';z-index:1}.step-name{font-size:10px;white-space:nowrap}.step.done{color:#a6c08a}.step.done .step-node{background:#283c25;border-color:#63814a;color:var(--mint)}.step.active{color:var(--mint)}.step.active .step-node{background:var(--mint);border-color:var(--mint);color:#142012;box-shadow:0 0 18px #b7f36b55}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric-card{padding:15px 16px}.metric-label{font-size:10px;color:var(--muted)}.metric-value{font-size:22px;font-weight:600;margin-top:8px;letter-spacing:-.04em}.metric-unit{font-size:11px;color:#879599;margin-left:4px;font-weight:400}.metric-foot{font:9px 'DM Mono';color:#78888b;margin-top:6px}.metric-foot em{font-style:normal;color:var(--mint)}
+    .sidebar{display:flex;flex-direction:column;gap:14px}.side-card{padding:18px}.side-heading{display:flex;justify-content:space-between;align-items:center}.side-heading h2{font-size:13px;margin:0;font-weight:700}.tiny-badge{font:9px 'DM Mono';color:var(--mint);background:#26351f;padding:5px 7px;border-radius:5px}.robot-status{margin-top:17px;padding:13px;border:1px solid #304044;border-radius:9px;background:#141f24}.robot-row{display:flex;justify-content:space-between;align-items:center}.robot-name{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700}.robot-icon{width:29px;height:29px;border-radius:8px;background:#26351f;color:var(--mint);display:grid;place-items:center;font-size:15px}.status-pill{font:9px 'DM Mono';color:var(--mint);border:1px solid #4a653c;border-radius:20px;padding:5px 8px}.robot-sub{display:flex;justify-content:space-between;color:#829196;font-size:10px;margin-top:10px}.current-job{margin-top:13px}.job-top{display:flex;justify-content:space-between;font-size:10px}.job-top span:first-child{color:#819096}.job-top strong{font:10px 'DM Mono';font-weight:400;color:#dce5df}.progress{height:3px;background:#2d393d;border-radius:3px;margin-top:9px;overflow:hidden}.progress i{display:block;height:100%;width:37%;background:var(--mint);transition:width .4s}
+    .controls{margin-top:15px;display:grid;grid-template-columns:1fr 42px;gap:8px}.primary-btn,.secondary-btn{height:39px;border-radius:7px;border:0;font-size:11px;font-weight:700}.primary-btn{background:var(--mint);color:#182313}.primary-btn:hover{background:#c9ff8d}.secondary-btn{background:#1b282e;border:1px solid #33444a;color:#aab8b9}.secondary-btn:hover{color:#fff;border-color:#657a7d}.controls .wide{grid-column:1/-1}.sub-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sub-controls button{height:33px;border:1px solid #304046;background:transparent;border-radius:7px;color:#a7b4b5;font-size:10px}.sub-controls button:hover{border-color:#758d8d;color:#fff}.queue-card{flex:1;min-height:250px}.queue-count{font:10px 'DM Mono';color:#9ba9a9}.queue-list{margin-top:15px;display:flex;flex-direction:column;gap:8px}.queue-item{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:10px;border-radius:8px;background:#152026;border:1px solid #27363c}.queue-item.active{border-color:#526d40;background:#1b281e}.queue-index{width:28px;height:28px;border-radius:7px;background:#202d32;color:#92a2a5;display:grid;place-items:center;font:10px 'DM Mono'}.queue-item.active .queue-index{background:#304326;color:var(--mint)}.queue-info strong{display:block;font-size:11px;font-weight:600}.queue-info small{display:block;margin-top:4px;font-size:9px;color:#829195}.queue-state{font:9px 'DM Mono';color:#8c9a9d}.queue-state.wait{color:var(--orange)}.queue-empty{text-align:center;padding:32px 0;color:#68777b;font-size:11px}.safety{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding-top:13px;border-top:1px solid #29373c}.safety-icon{color:var(--mint);font-size:14px}.safety-text{font-size:10px;color:#b3c0be;line-height:1.5}.safety-text small{display:block;color:#77878a;font-size:9px;margin-top:2px}.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);padding:11px 16px;border-radius:8px;background:#d5f9a6;color:#162012;font-size:11px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:10}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:1100px){.layout{grid-template-columns:minmax(0,1fr) 320px}.app{padding:0 22px 26px}.scene-card,#scene{min-height:450px;height:450px}.steps{grid-template-columns:repeat(7,minmax(48px,1fr))}.step-name{font-size:9px}.metrics{gap:8px}.metric-card{padding:13px}}
+    @media(max-width:820px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.queue-card{min-height:unset}.app{padding:0 16px 22px}.heading h1{font-size:23px}.scene-card,#scene{height:440px;min-height:440px}}
+    @media(max-width:560px){.topbar{height:64px}.top-right{gap:11px}.date{display:none}.heading{align-items:flex-start;gap:12px;flex-direction:column}.heading h1{font-size:22px}.scene-card,#scene{height:360px;min-height:360px}.scene-hud{gap:12px;left:13px;bottom:14px}.scene-legend{right:13px;bottom:15px;gap:7px}.hud-item span:last-child{font-size:9px}.metrics{grid-template-columns:1fr 1fr}.steps{overflow-x:auto;grid-template-columns:repeat(7,74px);padding-bottom:3px}.process{overflow:hidden}.sidebar{grid-template-columns:1fr}.scene-head{left:13px;right:13px}.station-chip{font-size:10px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">↗</div><div><div class="brand-name">RAIL</div><div class="brand-sub">AUTONOMOUS CHARGE OPERATIONS</div></div></div>
+      <div class="top-right"><div class="live"><i class="dot"></i><span>시스템 정상</span></div><span class="date mono" id="clock">--:--:-- KST</span><span>운영자 <b style="color:#e5ece7;font-weight:600">관리자</b></span></div>
+    </header>
+    <section class="heading"><div><div class="eyebrow">CHARGING BAY / LIVE MONITOR</div><h1>레일 충전 운영 현황</h1><p>천장 레일 로봇으로 주차된 차량을 자동 충전합니다.</p></div><div class="station-chip"><span>●</span>강남 테크파크 · B2 충전 구역</div></section>
+    <div class="layout">
+      <section class="maincol">
+        <div class="scene-card"><div class="scene-head"><div class="scene-label"><b>3D LIVE VIEW</b> &nbsp; / &nbsp; PARKING LEVEL B2</div><div class="scene-tools"><button class="icon-btn" id="cameraBtn" title="카메라 초기화">↻</button><button class="icon-btn" id="zoomBtn" title="화면 맞춤">⌗</button></div></div><div id="scene"></div><div class="scene-fade"></div><div class="scene-hud"><div class="hud-item"><span>ROBOT POSITION</span><span id="positionHud">BAY 03 · CENTER</span></div><div class="hud-item"><span>OPERATION</span><span class="accent" id="operationHud">대기 중</span></div><div class="hud-item"><span>POWER OUTPUT</span><span id="powerHud">0.0 kW</span></div></div><div class="scene-legend"><span class="legend"><i></i>충전 중</span><span class="legend"><i class="queue"></i>요청 대기</span><span class="legend"><i class="idle"></i>주차 차량</span></div></div>
+        <div class="process"><div class="process-top"><div class="section-title">충전 진행 단계</div><div class="section-meta" id="stepMeta">READY · 요청 대기</div></div><div class="steps" id="steps"><div class="step" data-step="request"><div class="step-node">01</div><span class="step-name">앱 요청</span></div><div class="step" data-step="travel"><div class="step-node">02</div><span class="step-name">레일 이동</span></div><div class="step" data-step="recognize"><div class="step-node">03</div><span class="step-name">충전구 인식</span></div><div class="step" data-step="connect"><div class="step-node">04</div><span class="step-name">하강 · 체결</span></div><div class="step" data-step="charge"><div class="step-node">05</div><span class="step-name">충전</span></div><div class="step" data-step="disconnect"><div class="step-node">06</div><span class="step-name">분리</span></div><div class="step" data-step="next"><div class="step-node">07</div><span class="step-name">다음 차량</span></div></div></div>
+        <div class="metrics"><div class="metric-card"><div class="metric-label">오늘 충전 완료</div><div class="metric-value" id="completedMetric">24<span class="metric-unit">대</span></div><div class="metric-foot"><em>+3</em> 전일 동시간 대비</div></div><div class="metric-card"><div class="metric-label">누적 공급 전력</div><div class="metric-value" id="energyMetric">186.4<span class="metric-unit">kWh</span></div><div class="metric-foot">오늘 충전량</div></div><div class="metric-card"><div class="metric-label">로봇 가동률</div><div class="metric-value">92<span class="metric-unit">%</span></div><div class="metric-foot"><em>정상</em> 설비 운영 상태</div></div><div class="metric-card"><div class="metric-label">평균 연결 시간</div><div class="metric-value">48<span class="metric-unit">초</span></div><div class="metric-foot">인식부터 체결까지</div></div></div>
+      </section>
+      <aside class="sidebar">
+        <section class="side-card"><div class="side-heading"><h2>로봇 제어</h2><span class="tiny-badge">● ONLINE</span></div><div class="robot-status"><div class="robot-row"><div class="robot-name"><div class="robot-icon">⌁</div><span>RAIL BOT <span class="mono" style="color:#7e8e91;font-size:10px">· 01</span></span></div><span class="status-pill" id="statusPill">대기 중</span></div><div class="robot-sub"><span id="robotLocation">현재 위치 · BAY 03</span><span>배터리 <b style="color:#cbd6d1;font-weight:500">98%</b></span></div><div class="current-job"><div class="job-top"><span id="jobLabel">작업 대기</span><strong id="jobProgress">0%</strong></div><div class="progress"><i id="progressBar"></i></div></div></div><div class="controls"><button class="primary-btn" id="startBtn">▶　자동 운전 시작</button><button class="secondary-btn" id="pauseBtn" title="일시 정지">Ⅱ</button></div><div class="sub-controls"><button id="stopBtn">■　안전 정지</button><button id="resetBtn">↻　로봇 복귀</button></div></section>
+        <section class="side-card queue-card"><div class="side-heading"><h2>충전 요청 큐</h2><span class="queue-count" id="queueCount">03 REQUESTS</span></div><div class="queue-list" id="queueList"></div><div class="safety"><span class="safety-icon">⬡</span><div class="safety-text">안전 인터록 활성화<small>장애물 감지 · 체결 확인 · 과전류 보호</small></div></div></section>
+        <section class="side-card"><div class="side-heading"><h2>빠른 요청 등록</h2><span class="section-meta">BAY 선택</span></div><div class="sub-controls" id="bayButtons" style="grid-template-columns:repeat(3,1fr);margin-top:14px"></div></section>
+      </aside>
+    </div>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('scene');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#10191e');
+    scene.fog = new THREE.Fog('#10191e', 14, 30);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(8.8, 8.1, 11.5);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.65, 0);
+    controls.enableDamping = true;
+    controls.minDistance = 8;
+    controls.maxDistance = 19;
+    controls.maxPolarAngle = Math.PI * .48;
+    scene.add(new THREE.HemisphereLight('#d8e6dc', '#192329', 2.05));
+    const key = new THREE.DirectionalLight('#fff2d9', 3.5);
+    key.position.set(-3, 10, 7); key.castShadow = true; key.shadow.mapSize.set(2048,2048); scene.add(key);
+    const fill = new THREE.DirectionalLight('#72d9dc', 1.3); fill.position.set(6,5,-5); scene.add(fill);
+
+    const mats = {
+      floor: new THREE.MeshStandardMaterial({color:'#292f3a',roughness:.88}),
+      wall: new THREE.MeshStandardMaterial({color:'#222b3c',roughness:.9}),
+      line: new THREE.MeshStandardMaterial({color:'#b8c5d8',roughness:.8}),
+      rail: new THREE.MeshStandardMaterial({color:'#76878a',metalness:.72,roughness:.28}),
+      railDark: new THREE.MeshStandardMaterial({color:'#344247',metalness:.55,roughness:.38}),
+      mint: new THREE.MeshStandardMaterial({color:'#22c7ed',emissive:'#07516b',emissiveIntensity:.9,metalness:.25,roughness:.3}),
+      cyan: new THREE.MeshStandardMaterial({color:'#179fe5',emissive:'#062c69',emissiveIntensity:.8,metalness:.2,roughness:.32}),
+      glass: new THREE.MeshPhysicalMaterial({color:'#31505a',metalness:.42,roughness:.22,transparent:true,opacity:.82}),
+      tire: new THREE.MeshStandardMaterial({color:'#111719',roughness:.9}),
+      dark: new THREE.MeshStandardMaterial({color:'#182125',metalness:.45,roughness:.4}),
+      lamp: new THREE.MeshStandardMaterial({color:'#efffe0',emissive:'#b7f36b',emissiveIntensity:2}),
+      amber: new THREE.MeshStandardMaterial({color:'#ffb86b',emissive:'#70400f',emissiveIntensity:.65})
+    };
+    function box(parent, size, pos, material, cast=true, receive=true){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),material);m.position.set(...pos);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m}
+    function cylinder(parent,r1,r2,h,pos,material,rot=[0,0,0]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),material);m.position.set(...pos);m.rotation.set(...rot);m.castShadow=true;parent.add(m);return m}
+    const floor=box(scene,[13.4,.24,7.7],[0,-.12,0],mats.floor,false,true);
+    for(let i=0;i<7;i++){
+      const x=-5.25+i*1.75;
+      const stripe=box(scene,[.018,.012,6.25],[x,.008,.45],mats.line,false,false);
+      if(i>0&&i<6){const stop=box(scene,[.46,.012,.025],[x+0.87,.009,3.18],mats.line,false,false);}
+    }
+    box(scene,[13,.08,.15],[0,.02,3.57],mats.railDark,false,false);
+    box(scene,[13,.08,.15],[0,.02,-2.64],mats.railDark,false,false);
+    // Rear wall and structural columns establish a compact garage bay.
+    box(scene,[13,.3,.18],[0,3.2,-3.92],mats.wall,false,false);
+    box(scene,[.28,3.1,.32],[-6.25,1.56,-3.63],mats.wall,false,false);
+    box(scene,[.28,3.1,.32],[6.25,1.56,-3.63],mats.wall,false,false);
+    for(const x of [-5.7,5.7]){
+      box(scene,[.38,2.75,.42],[x,1.35,-3.15],mats.wall,false,false);
+      box(scene,[.44,.06,.46],[x,2.76,-3.15],mats.cyan,false,false);
+    }
+    // Ceiling rail: powered beam with a cross-travel carriage.
+    box(scene,[12.5,.18,.22],[0,3.05,-.15],mats.rail,false,false);
+    box(scene,[12.5,.055,.09],[0,2.94,-.15],mats.cyan,false,false);
+    for(let i=0;i<7;i++) box(scene,[.12,.32,.38],[-5.75+i*1.92,3.28,-.15],mats.railDark,false,false);
+    const robot=new THREE.Group(); scene.add(robot);
+    const trolley=box(robot,[.75,.22,.7],[0,0,0],mats.dark);
+    box(robot,[.62,.07,.56],[0,.15,0],mats.mint);
+    for(const z of [-.24,.24]) cylinder(robot,.09,.09,.08,[0,.12,z],mats.rail,[Math.PI/2,0,0]);
+    const armPivot=new THREE.Group(); armPivot.position.set(0,-.02,0);robot.add(armPivot);
+    const upper=box(armPivot,[.16,.65,.16],[0,-.36,0],mats.rail);
+    const elbow=cylinder(armPivot,.13,.13,.2,[0,-.69,0],mats.mint,[Math.PI/2,0,0]);
+    const fore=box(armPivot,[.13,.55,.13],[0,-.98,0],mats.rail);
+    const gun=box(armPivot,[.15,.24,.2],[0,-1.31,0],mats.cyan);
+    const cable=new THREE.Mesh(new THREE.TorusGeometry(.22,.025,8,24,Math.PI),mats.dark);cable.rotation.x=Math.PI/2;cable.position.set(0,-1.36,.11);armPivot.add(cable);
+    const robotLamp=box(robot,[.12,.05,.12],[0,.19,-.27],mats.lamp,false,false);
+    let robotX=-1.75, armDrop=0;
+    robot.position.set(robotX,2.78,-.15);
+
+    const cars=[];
+    function makeCar(index){
+      const g=new THREE.Group();
+      const colors=['#1763c7','#456184','#2059a0','#58718f','#174b87','#3d5f88'];
+      const paint=new THREE.MeshStandardMaterial({color:colors[index],metalness:.28,roughness:.38});
+      box(g,[1.2,.38,2.25],[0,.42,0],paint);
+      const cabin=box(g,[.94,.48,1.15],[0,.82,-.12],mats.glass); cabin.scale.set(1,1,1);
+      box(g,[1.08,.08,.2],[0,.66,1.02],mats.dark);
+      box(g,[.22,.09,.04],[-.38,.49,1.14],mats.lamp,false,false);
+      box(g,[.22,.09,.04],[.38,.49,1.14],mats.lamp,false,false);
+      for(const x of [-.63,.63])for(const z of [-.72,.72]){
+        const wheel=cylinder(g,.23,.23,.16,[x,.28,z],mats.tire,[0,0,Math.PI/2]);
+        cylinder(g,.12,.12,.17,[x*1.04,.28,z],mats.railDark,[0,0,Math.PI/2]);
+      }
+      const port=box(g,[.1,.06,.04],[.62,.63,-.82],mats.cyan,false,false);port.userData.port=true;
+      const halo=new THREE.Mesh(new THREE.RingGeometry(.16,.21,32),new THREE.MeshBasicMaterial({color:'#b7f36b',side:THREE.DoubleSide,transparent:true,opacity:.85}));halo.rotation.x=-Math.PI/2;halo.position.set(.62,.68,-.82);halo.visible=false;g.add(halo);
+      const marker=new THREE.Mesh(new THREE.RingGeometry(.75,.79,40),new THREE.MeshBasicMaterial({color:'#178fd1',side:THREE.DoubleSide,transparent:true,opacity:.75}));marker.rotation.x=-Math.PI/2;marker.position.y=.035;marker.visible=false;g.add(marker);
+      g.position.set(-4.38+index*1.75,0,1);scene.add(g);
+      const label=makeLabel(`BAY 0${index+1}`,index);label.position.set(-4.38+index*1.75,.045,3.25);scene.add(label);
+      cars.push({group:g,halo,marker,label,paint,baseColor:colors[index],index:index+1,phase:0});
+    }
+    function makeLabel(text,index){
+      const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');
+      ctx.fillStyle='#172126';ctx.beginPath();ctx.roundRect(20,8,216,48,12);ctx.fill();ctx.strokeStyle='#46565a';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#b9c5c2';ctx.font='500 24px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,128,32);
+      const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(1.1,.28,1);sprite.renderOrder=5;return sprite;
+    }
+    for(let i=0;i<6;i++)makeCar(i);
+    const pillarMat=new THREE.MeshStandardMaterial({color:'#465063',roughness:.92});
+    const guardMat=new THREE.MeshStandardMaterial({color:'#c8a32c',roughness:.72});
+    for(const [x,z] of [[-5.8,-2.95],[-2.05,-2.95],[1.7,-2.95],[5.45,-2.95],[-5.8,3.05],[5.45,3.05]]){
+      box(scene,[.48,2.35,.48],[x,1.18,z],pillarMat,false,true);
+      box(scene,[.51,.16,.51],[x,.12,z],guardMat,false,true);
+    }
+    // Overhead markers and a few subtle wayfinding lights.
+    for(let i=0;i<6;i++){
+      const x=-4.38+i*1.75;
+      const beam=box(scene,[.02,.025,5.7],[x,.02,.5],new THREE.MeshBasicMaterial({color:'#526268'}),false,false);
+      const light=box(scene,[.48,.025,.07],[x,2.78,-.15],i===2?mats.mint:mats.railDark,false,false);
+    }
+    const grid=new THREE.GridHelper(14,28,'#354449','#26343a');grid.position.y=.006;grid.material.transparent=true;grid.material.opacity=.25;scene.add(grid);
+
+    const phases=['request','travel','recognize','connect','charge','disconnect','next'];
+    const phaseNames={request:'앱 요청',travel:'레일 이동',recognize:'충전구 인식',connect:'하강 · 체결',charge:'충전 중',disconnect:'분리',next:'다음 차량'};
+    let queue=[{bay:2,percent:72},{bay:5,percent:56},{bay:1,percent:84}], active=null, phaseIndex=-1, phaseElapsed=0, running=false, paused=false, safetyStop=false;
+    let chargeSeconds=0, completed=24, energy=186.4, toastTimer;
+    const duration=[0.55,2.4,1.5,1.8,8,1.7,1.5];
+    const phaseProgress=[0,0,0,0,0,0,0];
+    const toastEl=document.getElementById('toast');
+    function toast(message){toastEl.textContent=message;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200)}
+    function renderQueue(){
+      const list=document.getElementById('queueList');list.innerHTML='';
+      const entries=active?[active,...queue]:queue;
+      document.getElementById('queueCount').textContent=`${String(entries.length).padStart(2,'0')} REQUEST${entries.length===1?'':'S'}`;
+      if(!entries.length){list.innerHTML='<div class="queue-empty">대기 중인 요청이 없습니다</div>';return}
+      entries.slice(0,4).forEach((job,i)=>{const row=document.createElement('div');row.className='queue-item'+(i===0&&active?' active':'');row.innerHTML=`<div class="queue-index">${String(i+1).padStart(2,'0')}</div><div class="queue-info"><strong>BAY 0${job.bay} · ${job.percent}% 충전 요청</strong><small>${i===0&&active?'현재 작업':'차량 식별 완료'}</small></div><span class="queue-state ${i===0&&active?'':'wait'}">${i===0&&active?'진행 중':'대기'}</span>`;list.appendChild(row)});
+    }
+    function updateSteps(){
+      document.querySelectorAll('.step').forEach((node,i)=>{node.classList.toggle('active',running&&i===phaseIndex);node.classList.toggle('done',running&&i<phaseIndex)});
+      document.getElementById('stepMeta').textContent=running?`${String(phaseIndex+1).padStart(2,'0')} / 07 · ${phaseNames[phases[phaseIndex]]}`:safetyStop?'SAFETY STOP · 안전 정지':paused?'PAUSED · 일시 정지':'READY · 요청 대기';
+      const name=running?phaseNames[phases[phaseIndex]]:safetyStop?'안전 정지':paused?'일시 정지':'대기 중';
+      document.getElementById('operationHud').textContent=name;
+      document.getElementById('statusPill').textContent=name;
+      document.getElementById('jobLabel').textContent=running?`${phaseNames[phases[phaseIndex]]} · BAY 0${active.bay}`:safetyStop?'안전 정지 상태':paused?'운전 일시 정지':'작업 대기';
+      const p=running?Math.round(((phaseIndex+Math.min(1,phaseElapsed/duration[phaseIndex]))/7)*100):0;
+      document.getElementById('jobProgress').textContent=`${p}%`;document.getElementById('progressBar').style.width=`${p}%`;
+      document.getElementById('positionHud').textContent=`BAY 0${active?active.bay:3} · ${running?phaseNames[phases[phaseIndex]]:'CENTER'}`;
+      document.getElementById('robotLocation').textContent=`현재 위치 · BAY 0${active?active.bay:3}`;
+      document.getElementById('powerHud').textContent=running&&phaseIndex===4?'30.0 kW':'0.0 kW';
+    }
+    function beginJob(){if(!queue.length){toast('충전 요청 큐가 비어 있습니다');return}if(safetyStop){toast('안전 정지를 먼저 해제해 주세요');return}active=queue.shift();phaseIndex=0;phaseElapsed=0;chargeSeconds=0;running=true;paused=false;robotX=-4.38+(active.bay-1)*1.75;renderQueue();updateSteps();toast(`BAY 0${active.bay} 충전을 시작합니다`)}
+    function requestBay(bay){if((active&&active.bay===bay)||queue.some(item=>item.bay===bay)){toast(`BAY 0${bay} 요청이 이미 등록되어 있습니다`);return}queue.push({bay,percent:[68,81,72,64,56,90][bay-1]});renderQueue();toast(`BAY 0${bay} 충전 요청을 등록했습니다`);if(!running&&!paused&&!safetyStop)beginJob()}
+    document.getElementById('bayButtons').innerHTML=Array.from({length:6},(_,i)=>`<button data-bay="${i+1}">BAY 0${i+1}</button>`).join('');
+    document.querySelectorAll('#bayButtons button').forEach(button=>button.addEventListener('click',()=>requestBay(Number(button.dataset.bay))));
+    document.getElementById('startBtn').addEventListener('click',()=>{if(safetyStop){safetyStop=false;toast('안전 정지가 해제되었습니다')}if(paused){paused=false;running=true;toast('작업을 재개합니다')}else if(!running)beginJob();updateSteps()});
+    document.getElementById('pauseBtn').addEventListener('click',()=>{if(!running)return;running=false;paused=true;toast('작업을 일시 정지했습니다');updateSteps()});
+    document.getElementById('stopBtn').addEventListener('click',()=>{running=false;paused=false;safetyStop=true;active=null;phaseIndex=-1;armDrop=0;toast('안전 정지 · 충전 전력을 차단했습니다');renderQueue();updateSteps()});
+    document.getElementById('resetBtn').addEventListener('click',()=>{running=false;paused=false;safetyStop=false;active=null;phaseIndex=-1;phaseElapsed=0;robotX=0;armDrop=0;toast('로봇이 대기 위치로 복귀했습니다');renderQueue();updateSteps()});
+    document.getElementById('cameraBtn').addEventListener('click',()=>{camera.position.set(8.8,8.1,11.5);controls.target.set(0,.65,0);controls.update()});
+    document.getElementById('zoomBtn').addEventListener('click',()=>{controls.target.set(0,.6,0);camera.position.set(7.2,7.1,9.5);controls.update()});
+    renderQueue();updateSteps();
+    function resize(){const w=container.clientWidth,h=container.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+    new ResizeObserver(resize).observe(container);resize();
+    let last=performance.now();
+    function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;
+      if(running&&active){phaseElapsed+=dt;if(phaseIndex===4){chargeSeconds+=dt;energy+=dt*.008;document.getElementById('energyMetric').innerHTML=`${energy.toFixed(1)}<span class="metric-unit">kWh</span>`}
+        if(phaseElapsed>=duration[phaseIndex]){phaseElapsed=0;phaseIndex++;if(phaseIndex>=phases.length){completed++;document.getElementById('completedMetric').innerHTML=`${completed}<span class="metric-unit">대</span>`;const finished=active;active=null;phaseIndex=-1;running=false;robotX=0;robot.position.x=0;cars[finished.bay-1].phase=0;renderQueue();updateSteps();toast(`BAY 0${finished.bay} 충전 완료`);if(queue.length)setTimeout(beginJob,850)}else updateSteps()}
+      }
+      if(running&&active){const targetX=-4.38+(active.bay-1)*1.75;if(phaseIndex===1||phaseIndex===6)robotX=THREE.MathUtils.damp(robotX,phaseIndex===1?targetX:0,1.8,dt);if(phaseIndex===3)armDrop=THREE.MathUtils.damp(armDrop,1.25,1.8,dt);else if(phaseIndex>=4)armDrop=THREE.MathUtils.damp(armDrop,.65,1.5,dt);else armDrop=THREE.MathUtils.damp(armDrop,0,1.7,dt);
+        const car=cars[active.bay-1];car.halo.visible=phaseIndex>=2&&phaseIndex<=5;car.marker.visible=true;car.marker.material.opacity=.35+Math.sin(now*.006)*.2;car.paint.color.set('#0757c8');car.paint.emissive.set('#061a48');car.paint.emissiveIntensity=.25;
+        cars.forEach(other=>{if(other!==car){other.paint.color.set(other.baseColor);other.paint.emissive.set('#000000');other.paint.emissiveIntensity=0}});
+      }else{armDrop=THREE.MathUtils.damp(armDrop,0,2,dt);cars.forEach(c=>{c.halo.visible=false;c.marker.visible=queue.some(q=>q.bay===c.index);c.paint.color.set(c.baseColor);c.paint.emissive.set('#000000');c.paint.emissiveIntensity=0})}
+      robot.position.x=robotX;armPivot.position.y=-armDrop;robot.rotation.y=Math.sin(now*.001)*.006;
+      controls.update();renderer.render(scene,camera);
+    }
+    requestAnimationFrame(animate);
+    function tickClock(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('ko-KR',{hour12:false,timeZone:'Asia/Seoul'})+' KST'}tickClock();setInterval(tickClock,1000);
+  </script>
+</body>
+</html>

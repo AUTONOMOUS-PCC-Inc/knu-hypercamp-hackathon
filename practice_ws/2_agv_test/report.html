@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>GTP Sim 데모 시연 결과보고서</title>
+<style>
+@page{size:A4;margin:16mm 14mm}
+body{font:10.5pt/1.55 "Malgun Gothic","Noto Sans KR",sans-serif;color:#1a2230;margin:0}
+h1{font-size:21pt;margin:0 0 4px;color:#0B0F15}
+h2{font-size:14pt;border-bottom:2px solid #F59E0B;padding-bottom:3px;margin:20px 0 8px;break-after:avoid}
+h3{font-size:11.5pt;margin:14px 0 5px;break-after:avoid}
+.meta{color:#556;font-size:9.5pt;margin-bottom:8px}
+.note{background:#fff7e6;border-left:4px solid #F59E0B;padding:7px 10px;margin:8px 0;font-size:9.5pt}
+.warn{background:#fdecec;border-left:4px solid #EF4444;padding:7px 10px;margin:8px 0;font-size:9.5pt}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:9.3pt;break-inside:avoid}
+th,td{border:1px solid #c9d1dc;padding:3px 6px;text-align:right}
+th{background:#eef2f7}
+td:first-child,th:first-child{text-align:left}
+td.l{text-align:left}
+figure{margin:10px 0;break-inside:avoid}
+figure img{width:100%;border:1px solid #c9d1dc;border-radius:4px;display:block}
+figcaption{font-size:9pt;color:#445;margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ul,ol{margin:4px 0 4px 18px;padding:0}
+.ok{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}.mid{color:#b45309;font-weight:700}
+.pb{break-before:page}
+</style></head><body>
+
+<h1>GTP Sim 데모 시연 결과보고서</h1>
+<div class="meta">AGV 기반 GTP(Goods-to-Person) 풀필먼트 시뮬레이터 v0.1 · 작성일 2026-11-26 · PRD 초안 v0.1 기준 구현<br>
+재현: <code>node demo_run.mjs</code> (수치) / <code>run.bat</code> → <code>http://localhost:8080</code> (3D 화면)</div>
+
+<div class="note"><b>시연 방법과 범위</b> — 수치는 시뮬레이션 엔진(<code>js/sim.js</code>)을 Node에서 시나리오별 1시간(시뮬레이션 시간) 실행한 결과입니다. 스크린샷은 Edge 헤드리스(소프트웨어 렌더링)로 같은 앱을 열어 캡처했고, 캡처 시점은 각 그림 설명에 적었습니다(전체 1시간 수치와 다를 수 있음). 참고 사례(쿠팡 대구 FC) 값은 PRD의 공개 보도 값이고 그 외 파라미터는 가정값입니다.</div>
+
+<h2>1. 요약</h2>
+<ol>
+<li>기본 시나리오(AGV 120대, 스테이션 6개, 시간당 1,800주문)에서 <b>처리량 3,333줄/시간</b>(스테이션 이론 한계 3,600의 93%), <b>평균 선반 전달 79초</b>(참고 사례 평균 약 120초 이내), 작업자 유휴율 1.8%, <b>충돌 0건</b>.</li>
+<li>병목은 AGV가 아니라 <b>스테이션 집품 속도</b>입니다. AGV를 30→300대로 바꿔도 처리량이 3,333~3,339줄/h로 거의 같습니다.</li>
+<li>주문량 ×2 이상에서는 처리량이 약 3,460줄/h에서 포화되고 마감 준수율이 64%(×2) → 39%(×5)로 떨어집니다.</li>
+<li>스테이션 8개 구성은 처리량은 오르지만(3,845줄/h) <b>교통 혼잡이 급증</b>(혼잡 대기 27,130초, 데드락 13건)해 엔진의 한계가 드러났습니다.</li>
+</ol>
+
+<h2>2. 시연 화면</h2>
+<figure><img src="shots/s1.png"><figcaption>그림 1. 관제 화면 (기본 시나리오, 시뮬레이션 10분 시점). 왼쪽 3D 장면 70%, 오른쪽 KPI 카드·스테이션 대기열·AGV 목록. 노란 선반은 집품 대기 줄이 있는 선반, 보라색은 충전기.</figcaption></figure>
+<figure><img src="shots/s3_close.png"><figcaption>그림 2. AGV 추적 시점(15분). 제공된 gltf 모델의 AGV가 선반을 들어 스테이션(ST-6)에 도착, 작업자 옆에서 집품 중(AGV-015, 남은 경로 0칸). 선택한 AGV의 상태·배터리·작업이 오른쪽 패널에 표시됩니다.</figcaption></figure>
+<figure><img src="shots/s2_top.png"><figcaption>그림 3. 평면 시점(20분). 6개 스테이션 대기열이 모두 가득 차 있어 스테이션이 포화 상태임을 한눈에 볼 수 있습니다.</figcaption></figure>
+<figure><img src="shots/s4_heat.png"><figcaption>그림 4. 통행 히트맵(1시간 누적). 스테이션 입구 통로(x=6 열)와 중앙 가로 통로에 통행이 집중됩니다 (색이 따뜻할수록 많이 통과).</figcaption></figure>
+
+<h2 class="pb">3. 기준 시나리오 결과 (1시간)</h2>
+<table><tr><th>KPI</th><th>값</th><th>비고</th></tr>
+<tr><td>시간당 처리 줄 수</td><td>3,333</td><td class="l">스테이션당 556줄/h</td></tr>
+<tr><td>평균 선반 전달 시간</td><td>79초</td><td class="l">사례 평균 약 120초</td></tr>
+<tr><td>작업자 유휴율</td><td>1.8%</td><td class="l"></td></tr>
+<tr><td>AGV 가동률</td><td>28.1%</td><td class="l">대기 AGV가 많음</td></tr>
+<tr><td>혼잡 대기 시간</td><td>757초</td><td class="l">예약 충돌로 멈춘 시간 합</td></tr>
+<tr><td>데드락</td><td>0건</td><td class="l"></td></tr>
+<tr><td>주문 마감 준수율</td><td>96.9%</td><td class="l">마감 20분 가정</td></tr>
+<tr><td>완료 / 생성 주문</td><td>1,335 / 1,880</td><td class="l">미처리 줄 602개</td></tr>
+<tr><td>충돌</td><td>0건</td><td class="l">같은 시각 같은 칸 점유 검사</td></tr></table>
+<p>입력 부하(1,800주문 × 평균 2.2줄 ≈ 3,960줄/h)가 스테이션 이론 한계(6스테이션 × 3,600/6초 = 3,600줄/h)보다 커서 기본 시나리오는 이미 스테이션 포화 상태입니다.</p>
+<figure><img src="shots/s5_report.png"><figcaption>그림 5. 결과·리포트 탭(1시간 종료 시점). 선반 전달 시간 분포, 30초 간격 처리량 곡선, 규칙 기반 리포트가 "스테이션 집품 속도가 한계"를 병목 1위로 지목합니다(처리량 3,333줄/h, 이론 최대 3,600, 대기 줄 602개). 리포트의 수치는 모두 KPI 값입니다.</figcaption></figure>
+
+<h2 class="pb">4. 시나리오별 결과</h2>
+<h3>4.1 AGV 대수 (스테이션 6개, 주문 ×1)</h3>
+<table><tr><th>AGV</th><th>처리량(줄/h)</th><th>전달(초)</th><th>AGV 가동률</th><th>혼잡 대기(초)</th></tr>
+<tr><td>30</td><td>3,333</td><td>62</td><td>88.9%</td><td>302</td></tr>
+<tr><td>50</td><td>3,339</td><td>80</td><td>67.4%</td><td>761</td></tr>
+<tr><td>80</td><td>3,335</td><td>79</td><td>42.3%</td><td>818</td></tr>
+<tr><td>120</td><td>3,333</td><td>79</td><td>28.1%</td><td>757</td></tr>
+<tr><td>200</td><td>3,334</td><td>78</td><td>16.8%</td><td>796</td></tr>
+<tr><td>300</td><td>3,335</td><td>79</td><td>11.2%</td><td>775</td></tr></table>
+<p>30대로도 같은 처리량을 냅니다. 이 설정에서 120대 이상은 과잉이며 가동률만 낮아집니다. (30대일 때 전달 시간이 짧은 것은 통로 혼잡이 적기 때문입니다.)</p>
+
+<h3>4.2 스테이션 수 (AGV 120대)</h3>
+<table><tr><th>스테이션</th><th>처리량</th><th>이론 한계</th><th>전달(초)</th><th>마감 준수</th><th>데드락(해소)</th><th>혼잡 대기(초)</th></tr>
+<tr><td>3</td><td>1,722</td><td>1,800</td><td>144</td><td>62.6%</td><td>0</td><td>190</td></tr>
+<tr><td>4</td><td>2,277</td><td>2,400</td><td>130</td><td>88.4%</td><td>0</td><td>299</td></tr>
+<tr><td>6</td><td>3,333</td><td>3,600</td><td>79</td><td>96.9%</td><td>0</td><td>757</td></tr>
+<tr><td>8 (격자 48)</td><td>3,845</td><td>4,800</td><td>37</td><td>100%</td><td>13 (1)</td><td>27,130</td></tr></table>
+<p>3~6개 구간은 처리량이 스테이션 수에 거의 비례합니다. 8개에서는 병목이 스테이션에서 <b>교통</b>으로 옮겨가 이론 한계(4,800)에 못 미칩니다.</p>
+
+<h3>4.3 주문량 배수 (AGV 120대, 스테이션 6개)</h3>
+<table><tr><th>배수</th><th>처리량</th><th>전달(초)</th><th>마감 준수</th><th>미처리 줄</th></tr>
+<tr><td>×1</td><td>3,333</td><td>79</td><td>96.9%</td><td>602</td></tr>
+<tr><td>×2</td><td>3,460</td><td>151</td><td>64.1%</td><td>4,377</td></tr>
+<tr><td>×3</td><td>3,454</td><td>166</td><td>48.2%</td><td>8,231</td></tr>
+<tr><td>×5</td><td>3,461</td><td>173</td><td>39.0%</td><td>16,304</td></tr></table>
+
+<h3>4.4 배정 규칙 비교 (기본 시나리오)</h3>
+<table><tr><th>규칙</th><th>처리량</th><th>전달(초)</th><th>마감 준수</th><th>혼잡 대기(초)</th><th>안전망 개입</th></tr>
+<tr><td>nearest</td><td>3,087</td><td>40</td><td>94.7%</td><td>1,478</td><td>456</td></tr>
+<tr><td>least_queue</td><td>3,254</td><td>58</td><td>100%</td><td>1,049</td><td>113</td></tr>
+<tr><td>batch_by_pod</td><td>3,333</td><td>79</td><td>96.9%</td><td>757</td><td>60</td></tr></table>
+<p>같은 선반 줄을 묶는 <code>batch_by_pod</code>가 처리량 최고입니다. <code>nearest</code>는 전달은 빠르지만 줄 묶음이 적어 처리량이 낮고 혼잡이 큽니다.</p>
+
+<h3>4.5 피크 시나리오 (AGV 250대, 스테이션 8개, 충전기 12개, 주문 ×3, 피크 프로필)</h3>
+<p>1시간 결과: 처리량 4,595줄/h(이론 한계 4,800에 근접), 전달 161초, 마감 준수 42.9%, 미처리 줄 7,179개, 혼잡 대기 7,620초, 데드락 2건(해소 0건), 충돌 0건. 입력 부하(생성 5,483주문)가 훨씬 커서 대기가 누적됩니다.</p>
+<figure><img src="shots/s7_peak.png"><figcaption>그림 6. 피크 시나리오(30분 시점). 스테이션 8개 대기열이 모두 가득 차 있고 대기 줄 3,442개가 쌓이며 데드락 3건이 감지되었습니다(이 시점 수치이며 1시간 값과 다름).</figcaption></figure>
+
+<h3>4.6 비상정지 영향</h3>
+<p>시뮬레이션 25분 시점부터 120초 비상정지: 처리량 3,333 → 3,238줄/h(-2.9%), 평균 전달 79 → 87초, 충돌 0건.</p>
+
+<h2 class="pb">5. PTG 비교 (기본 시나리오, 동일 주문)</h2>
+<table><tr><th>항목</th><th>PTG</th><th>GTP</th></tr>
+<tr><td>줄당 작업자 이동</td><td>16.7m</td><td>0m</td></tr>
+<tr><td>줄당 소요</td><td>19.9초</td><td>6초</td></tr>
+<tr><td>작업자 처리량(이론, 6명)</td><td>1,085줄/h</td><td>3,600줄/h</td></tr>
+<tr><td>줄당 작업 단계</td><td>3</td><td>1</td></tr></table>
+<figure><img src="shots/s6_cmp.png"><figcaption>그림 7. PTG 비교 탭. 줄당 이동 거리, 처리량, 작업 단계를 같은 축의 막대로 비교합니다.</figcaption></figure>
+<div class="note">작업 단계 감소율 67%는 PTG 3단계(이동·탐색·집품) → GTP 1단계라는 <b>가정</b>에서 나온 값으로, 참고 사례의 약 65%와 비슷하게 맞춘 것이며 독립 검증값이 아닙니다. PTG 소요 시간은 걷는 속도 1.2m/s와 최근접 경로 가정으로 계산했습니다.</div>
+
+<h2>6. PRD 수용 기준 점검</h2>
+<table><tr><th>항목</th><th>결과</th></tr>
+<tr><td class="l">같은 seed → 같은 흐름 재현</td><td class="l"><span class="ok">충족</span> — seed 7 두 번 실행 결과 전 KPI 동일</td></tr>
+<tr><td class="l">1시간 실행 중 같은 칸 동시 점유 0건</td><td class="l"><span class="ok">충족</span> — 모든 시나리오 충돌 0건</td></tr>
+<tr><td class="l">3D 장면, 선반·스테이션·충전기 색 구분, gltf AGV 표시</td><td class="l"><span class="ok">확인</span> — 그림 1~4</td></tr>
+<tr><td class="l">AGV 클릭 시 상태·배터리·작업·남은 경로</td><td class="l"><span class="ok">확인</span> — 그림 2 (패널 표시, 추적 카메라)</td></tr>
+<tr><td class="l">KPI 대시보드, 분포 그래프, 리포트, PTG 비교</td><td class="l"><span class="ok">확인</span> — 그림 1, 5, 7</td></tr>
+<tr><td class="l">평균 선반 전달 약 2분 수준</td><td class="l"><span class="ok">충족</span> 기본 79초 / 과부하 시 150~170초</td></tr>
+<tr><td class="l">데드락 30초 내 해소·집계</td><td class="l"><span class="no">미충족</span> — 집계는 되나 해소 실패 사례 있음(8스테이션 13건 중 1건, 피크 2건 중 0건)</td></tr>
+<tr><td class="l">AGV 300대에서 30fps 이상</td><td class="l"><span class="mid">미검증</span> — 캡처 환경은 소프트웨어 렌더링(화면 표시 약 10~12fps)이라 GPU 환경 측정 필요</td></tr>
+<tr><td class="l">재생·배속 조작, 비상정지·정비원 진입 버튼, 입력 폼 오류 표시</td><td class="l"><span class="mid">부분 확인</span> — 버튼은 표시됨, 엔진 동작은 Node 테스트로 확인, 화면상 조작 흐름은 미확인</td></tr>
+<tr><td class="l">Claude 기반 리포트·자연어 시나리오</td><td class="l"><span class="mid">대체 구현</span> — 규칙 기반(Claude API 미연결)</td></tr></table>
+
+<h2>7. 알려진 문제와 한계</h2>
+<div class="warn">
+<ol>
+<li><b>데드락 해소 실패</b>: 일부 시나리오에서 감지된 교착이 해소되지 않았습니다. 해소 로직(비켜주기, 확장 탐색)이 불충분합니다.</li>
+<li><b>스테이션 8개 혼잡</b>: 안전망(계획 충돌 시 강제 정지) 개입 438회, 혼잡 대기 27,130초. 통로 구조가 교통을 감당하지 못합니다. 히트맵(그림 4)에서 스테이션 입구 통로 집중이 보입니다.</li>
+<li><b>안전망 개입</b>: 충돌은 막지만 기본 시나리오에서도 60회, <code>nearest</code>에서 456회 개입합니다. 경로 계획과 실행 사이 불일치가 남아 있습니다.</li>
+</ol></div>
+<ul>
+<li>모델 가정: 1스텝 = 1셀(1m) 이동 시간, 회전 시간 미반영, 마감은 주문 생성 후 20분, 배터리 소모·충전 속도는 임의 가정.</li>
+<li>미구현: 파라미터 스윕 자동화, 리플레이, 레이아웃 편집기, 백엔드(FastAPI)·DB 저장, Claude API 연동. 스택은 Next.js/FastAPI가 아닌 순수 JS 단일 앱입니다.</li>
+<li>시연 중 발견·수정: 리포트의 병목 판정 조건 오류(대기 줄을 주문 수와 비교)를 고쳐 스테이션 포화가 병목 1위로 표시되도록 했습니다(그림 5는 수정 후).</li>
+</ul>
+
+<h2>8. 권장 다음 단계</h2>
+<ol>
+<li>GPU가 있는 PC에서 <code>run.bat</code>으로 AGV 300대 fps와 조작 흐름 점검.</li>
+<li>데드락 해소와 안전망 개입 원인 수정 후 8스테이션 시나리오 재측정, 스테이션 입구 통로 확장 검토.</li>
+<li>기본 시나리오 부하를 스테이션 용량(3,600줄/h) 이하로 조정하거나 스테이션을 늘려 의미 있는 비교 실험 구성.</li>
+<li>Claude API(백엔드) 연동으로 리포트·자연어 시나리오 대체.</li>
+</ol>
+</body></html>
