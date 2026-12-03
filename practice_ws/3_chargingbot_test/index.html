@@ -389,8 +389,21 @@ const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b2633, metalness: 0.
 
 // 차량 모델 로드 (실패 시 박스형 차량으로 대체)
 let CAR_MODEL = null;
+// 더블클릭(file://)으로 열면 브라우저가 모델 파일 읽기를 막으므로,
+// 같은 모델을 한 파일에 담은 scene.embedded.js를 <script>로 읽어 온다.
+async function loadCarGltf(){
+  const loader = new GLTFLoader();
+  if (location.protocol !== 'file:') return loader.loadAsync('assets/car/ioniq5/scene.gltf');
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'assets/car/ioniq5/scene.embedded.js';
+    s.onload = resolve; s.onerror = reject;
+    document.head.append(s);
+  });
+  return loader.parseAsync(window.IONIQ5_GLTF_JSON, '');
+}
 try {
-  const gltf = await new GLTFLoader().loadAsync('assets/car/ioniq5/scene.gltf');
+  const gltf = await loadCarGltf();
   const m = gltf.scene;
   m.traverse(o => {                                      // 차체를 밝게: 금속성 완화
     if (o.isMesh && o.material && o.material.name === 'M_Ioniq'){ o.material.metalness = 0.35; o.material.roughness = 0.3; o.material.color.multiplyScalar(1.25); }

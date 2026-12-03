@@ -19,12 +19,14 @@
 ## 받는 법
 
 강의 내용만 보려면 웹에서 [lecture/README.md](lecture/README.md)를 열면 됩니다.
-실습 예제까지 받으려면 (**20MB 정도** 내려옵니다):
+실습 예제까지 받으려면 (**40MB 정도** 내려옵니다):
 
 ```bat
 git clone https://github.com/AUTONOMOUS-PCC-Inc/knu-hypercamp-hackathon.git
 cd knu-hypercamp-hackathon
 ```
+
+최신 파일만 받으려면 `git clone --depth 1`을 쓰세요. 25MB 정도로 줄어듭니다.
 
 | 항목 | 내용 |
 |---|---|
@@ -44,10 +46,10 @@ cd knu-hypercamp-hackathon
 | 폴더 | 파일 | 내용 | 크기 |
 |---|---|---|---|
 | `lecture/` | [README.md](lecture/README.md) | 2부 강의 노트 — 슬라이드를 9개 장으로 옮긴 글 | 이미지 34장 · 7.7 MB |
-| `lecture/` | 바이브코딩으로 로봇 시뮬레이션 만들기 (PDF) | 2부 강의 슬라이드 50장 | 3.4 MB |
+| `lecture/` | [바이브코딩으로 로봇 시뮬레이션 만들기 (PDF)](lecture/바이브코딩으로%20로봇%20시뮬레이션%20만들기_오토노머스피씨씨.pdf) | 2부 강의 슬라이드 50장 | 3.3 MB |
 | `practice_ws/` | `1_demo_test/` | 라이브 데모 — 천장 레일 충전로봇 시뮬레이터 첫 버전 | 0.03 MB |
 | `practice_ws/` | `2_agv_test/` | 사례 A — AGV 풀필먼트(GTP) 시뮬레이터 | 5.4 MB |
-| `practice_ws/` | `3_chargingbot_test/` | 사례 B — 리오토 충전로봇 시뮬레이터 개선판 | 3.7 MB |
+| `practice_ws/` | `3_chargingbot_test/` | 사례 B — 리오토 충전로봇 시뮬레이터 개선판 | 8.4 MB |
 
 ---
 
@@ -109,13 +111,20 @@ cd knu-hypercamp-hackathon
 |---|---|---|
 | `1_demo_test/` | 강의 6장 라이브 데모의 첫 버전. `index.html` 한 파일, 기본 도형만 사용 | `index.html` 더블클릭 |
 | `2_agv_test/` | 강의 8장 사례 A. 격자 맵 위 AGV 풀필먼트 시뮬레이터와 결과 리포트(`report.html`) | `run.bat` 실행 → `localhost:8080` |
-| `3_chargingbot_test/` | 강의 8장 사례 B. 차량을 3D 모델(glTF)로 바꾼 충전로봇 시뮬레이터 | 로컬 서버 실행 → `localhost:8000` |
+| `3_chargingbot_test/` | 강의 8장 사례 B. 차량을 3D 모델(glTF)로 바꾼 충전로봇 시뮬레이터 | `index.html` 더블클릭 |
 
-`2_agv_test`와 `3_chargingbot_test`는 3D 모델 파일을 읽어 오므로 더블클릭으로는 열리지 않습니다. 해당 폴더에서 로컬 서버를 띄우세요.
+`2_agv_test`는 스크립트와 3D 모델 파일을 따로 읽어 오므로 더블클릭으로는 열리지 않습니다. `run.bat`을 쓰거나 폴더에서 로컬 서버를 띄우세요.
 
 ```bat
-cd practice_ws\3_chargingbot_test
-python -m http.server 8000
+cd practice_ws\2_agv_test
+python -m http.server 8080
+```
+
+Mac에서는 `run.bat` 대신 터미널에서 아래처럼 실행한 뒤 브라우저로 `localhost:8080`을 엽니다.
+
+```bash
+cd practice_ws/2_agv_test
+python3 -m http.server 8080
 ```
 
 > [!NOTE]
