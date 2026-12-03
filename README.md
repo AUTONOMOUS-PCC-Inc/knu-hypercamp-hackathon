@@ -49,10 +49,6 @@ cd knu-hypercamp-hackathon
 | `practice_ws/` | `2_agv_test/` | 사례 A — AGV 풀필먼트(GTP) 시뮬레이터 | 5.4 MB |
 | `practice_ws/` | `3_chargingbot_test/` | 사례 B — 리오토 충전로봇 시뮬레이터 개선판 | 3.7 MB |
 
-> [!IMPORTANT]
-> 슬라이드 PDF에 적힌 **시간과 심사 기준은 이전 계획 기준**입니다.
-> 일정, 제출 방법, 채점 기준은 이 README와 대회 사이트를 따르세요.
-
 ---
 
 ## 2부 시간표
