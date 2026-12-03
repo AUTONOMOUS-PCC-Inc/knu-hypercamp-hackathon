@@ -163,6 +163,23 @@ canvas.chart{width:100%;height:150px;display:block;background:#0b0f15;border:1px
   </aside>
 </main>
 </div>
-<script type="module" src="js/app.js"></script>
+<script type="module">
+// 서버로 열면 js/app.js 를 그대로 읽는다.
+// 더블클릭(file://)으로 열면 브라우저가 모듈과 모델 파일 읽기를 막으므로,
+// 같은 내용을 담아 둔 standalone.js 를 <script>로 읽어 대신 실행한다.
+if (location.protocol !== 'file:') {
+  await import('./js/app.js');
+} else {
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'standalone.js';
+    s.onload = resolve; s.onerror = reject;
+    document.head.append(s);
+  });
+  const toUrl = (source) => URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  const simUrl = toUrl(window.GTP_STANDALONE.sim);
+  await import(toUrl(window.GTP_STANDALONE.app.replace("'./sim.js'", `'${simUrl}'`)));
+}
+</script>
 </body>
 </html>

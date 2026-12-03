@@ -42,7 +42,9 @@ new ResizeObserver(resize).observe(viewEl); resize();
 
 // ------------------------------------------------------------ AGV 모델(gltf) 준비
 async function loadAgvModel() {
-  const gltf = await new GLTFLoader().loadAsync(MODEL_URL);
+  // 더블클릭(file://)으로 열렸으면 standalone.js 에 담긴 모델 사본을 쓴다
+  const embedded = window.GTP_STANDALONE && window.GTP_STANDALONE.gltf;
+  const gltf = embedded ? await new GLTFLoader().parseAsync(embedded, '') : await new GLTFLoader().loadAsync(MODEL_URL);
   gltf.scene.updateMatrixWorld(true);
   const parts = [];
   gltf.scene.traverse((o) => {
