@@ -6,7 +6,7 @@
 2부 강의 60분과 2라운드 120분에 필요한 것을 여기에 모읍니다.
 
 ![Format](https://img.shields.io/badge/형식-강의노트·PDF-D24726?style=for-the-badge)
-![Slides](https://img.shields.io/badge/슬라이드-50장-0B1B33?style=for-the-badge)
+![Slides](https://img.shields.io/badge/슬라이드-51장-0B1B33?style=for-the-badge)
 ![Topic](https://img.shields.io/badge/주제-바이브코딩·로봇%20시뮬레이션·웹3D-1E6FD9?style=for-the-badge)
 ![License](https://img.shields.io/badge/이용-교육%20목적-16A34A?style=for-the-badge)
 
@@ -46,7 +46,7 @@ cd knu-hypercamp-hackathon
 | 폴더 | 파일 | 내용 | 크기 |
 |---|---|---|---|
 | `lecture/` | [README.md](lecture/README.md) | 2부 강의 노트 — 슬라이드를 9개 장으로 옮긴 글 | 이미지 34장 · 7.7 MB |
-| `lecture/` | [바이브코딩으로 로봇 시뮬레이션 만들기 (PDF)](lecture/바이브코딩으로%20로봇%20시뮬레이션%20만들기_오토노머스피씨씨.pdf) | 2부 강의 슬라이드 50장 | 3.3 MB |
+| `lecture/` | [바이브코딩으로 로봇 시뮬레이션 만들기 (PDF)](lecture/바이브코딩_로봇시뮬레이션_2부.pdf) | 2부 강의 슬라이드 51장 | 4.0 MB |
 | `practice_ws/` | `1_demo_test/` | 라이브 데모 — 천장 레일 충전로봇 시뮬레이터 첫 버전 | 0.03 MB |
 | `practice_ws/` | `2_agv_test/` | 사례 A — AGV 풀필먼트(GTP) 시뮬레이터 | 9.3 MB |
 | `practice_ws/` | `3_chargingbot_test/` | 사례 B — 리오토 충전로봇 시뮬레이터 개선판 | 8.4 MB |
