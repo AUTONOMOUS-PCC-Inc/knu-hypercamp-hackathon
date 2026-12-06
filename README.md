@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/hackathon-banner.svg" alt="KNU AI-Robotics Hyper CAMP HACKATHON" width="100%">
+
 # KNU AI-Robotics Hyper CAMP Hackathon — 2부
 
 **로봇부트캠프 해커톤 2부 「바이브코딩으로 로봇 시뮬레이션 만들기」 강의자료와 실습 예제 저장소입니다.**<br>
